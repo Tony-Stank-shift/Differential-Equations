@@ -233,7 +233,8 @@ def admissible(a: Cluster, b: Cluster, eta: float) -> bool:
 
 
 def build_hmatrix(tree: ClusterTree, get_block, *, eta: float = 2.0,
-                  eps: float = 1e-6, max_rank: int | None = None) -> HMatrix:
+                  eps: float = 1e-6,
+                  max_rank: int | callable | None = None) -> HMatrix:
     """递归组装 H 矩阵。
 
     参数
@@ -248,14 +249,20 @@ def build_hmatrix(tree: ClusterTree, get_block, *, eta: float = 2.0,
         可容许判据的 η,默认 2(越大越保守、压缩率越低、精度越高)。
     eps : float
         低秩块的**块级**相对 Frobenius 容差(见模块 docstring 的误差口径)。
-    max_rank : int | None
-        ACA 秩上限(默认 min(m,n))。⚠️ 设小会**破坏 eps 契约**,见模块 docstring;
+    max_rank : int | callable(rows, cols) -> int | None | None
+        ACA 秩上限(默认 min(m,n))。可以给**单个整数**(所有块同一上限),
+        也可以给**回调**按块给上限(端到端对比里 NN 就是按块预测秩)。
+        回调返回 None 表示该块不设上限(完全由 eps 决定)。
+        ⚠️ 设小会**破坏 eps 契约**,见模块 docstring;
         构建后用 ``storage()["unconverged_blocks"]`` 检查有多少块没达到 eps。
     """
     if not np.isfinite(eta) or eta <= 0:
         raise ValueError(f"eta 必须是有限正数,收到 {eta}")
     if not np.isfinite(eps) or not (0.0 <= eps < 1.0):
         raise ValueError(f"eps 必须是 [0,1) 内的有限数,收到 {eps}")
+    if max_rank is not None and not callable(max_rank):
+        if not isinstance(max_rank, (int, np.integer)) or max_rank < 1:
+            raise ValueError(f"max_rank 必须是 ≥1 的整数、callable 或 None,收到 {max_rank!r}")
     cache: dict[int, np.ndarray] = {}
 
     def ids(c: Cluster) -> np.ndarray:
@@ -278,7 +285,12 @@ def build_hmatrix(tree: ClusterTree, get_block, *, eta: float = 2.0,
         if admissible(a, b, eta):
             rows, cols = ids(a), ids(b)
             blk = fetch(rows, cols)
-            fac = aca_lowrank(blk, tol=eps, max_rank=max_rank)
+            cap = max_rank(rows, cols) if callable(max_rank) else max_rank
+            if cap is not None:
+                if not isinstance(cap, (int, np.integer)) or cap < 1:
+                    raise ValueError(f"max_rank 回调返回 {cap!r},必须是 ≥1 的整数或 None")
+                cap = int(cap)
+            fac = aca_lowrank(blk, tol=eps, max_rank=cap)
             blocks.append(Block(rows, cols, "lowrank", u=fac.u, v=fac.v,
                                 residual=float(fac.residual[-1]),
                                 converged=bool(fac.converged)))

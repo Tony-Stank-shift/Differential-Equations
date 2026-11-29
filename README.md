@@ -43,7 +43,7 @@
 | E3 | ACA 块秩特性 | 低秩性的经验证据 | 3.1 聚类 + 3.2 `aca.py` 已完成（87 项）；块秩 vs ka 由 **`exp04`（E5）** 给出 |
 | E4 | H 矩阵组装 / 求解时间 vs N | 展示加速效果 | **H 矩阵已完成**（`src/hmatrix.py`，3.3）；`exp04_hmatrix_scaling`（求解时间 vs N）未开始 |
 | E5 | 块秩 vs 电尺寸 ka | 找出失效边界 | **已完成**（`exp04`，2026-11-29）：中位秩 4→13；线性 `rank=0.0397·ka+5.281`（R²=0.979），但 **sqrt 更好（R²=0.991）**、线性外推高估；固定秩 10 的块级退化在 ka∈(100,120)、全局 matvec 在 (120,150) |
-| E6 | 固定秩 / ACA 自适应 / NN 预测 三方对比 | 端到端收益 | **NN 已训练**（`exp07` 4.3：6 seeds、行口径低估率 0.14–1.96%、MAE 0.161）；exp06 端到端三方对比未开始 |
+| E6 | 固定秩 / ACA 自适应 / NN 预测 三方对比 | 端到端收益 | **已完成**（`exp08` 4.4：NN m=2 同存储下误差比 ACA 低 ~50×/5×；主曲线为误差-压缩比） |
 
 ⚠️ **E2 的关键结论（别照着"O(N³)"想当然）**：纯求解的幂律只有在**每 flop 吞吐为常数**时才等于 3。
 本机多线程默认下吞吐随 N 从 32 爬到 458 GFLOP/s，拟合出的**有效指数只有 1.69**；
@@ -67,6 +67,7 @@ python experiments/exp04_block_rank_vs_ka.py              # E5 块秩 vs ka（~9
 python experiments/exp05_label_dataset.py                 # 4.1 数据集（~10 min；--verify 复现检查）
 python experiments/exp06_features.py                      # 4.2 特征与相关性分析（秒级）
 python experiments/exp07_nn_train.py                      # 4.3 网络训练（~1 min）
+python experiments/exp08_endtoend.py                      # 4.4 三方端到端（~3 min）
 ```
 
 ## 4. 环境
@@ -114,8 +115,8 @@ python tests/check_cluster.py    # 3.1 二叉树聚类(48 项 = 42 鉴别力 + 6
 python tests/mut_check_cluster.py  # 3.1 的鉴别力审计:10 个变异体必须全部变红
 python tests/check_aca.py        # 3.2 部分主元 ACA(87 项,全部有鉴别力)
 python tests/mut_check_aca.py    # 3.2 的鉴别力审计:20 个变异体必须全部变红
-python tests/check_hmatrix.py    # 3.3 H 矩阵组装/matvec(71 项 = 68 鉴别力 + 1 基线 + 2 元测试)
-python tests/mut_check_hmatrix.py  # 3.3 的鉴别力审计:13 个变异体必须全部变红
+python tests/check_hmatrix.py    # 3.3 H 矩阵组装/matvec(79 项 = 76 鉴别力 + 1 基线 + 2 元测试)
+python tests/mut_check_hmatrix.py  # 3.3 的鉴别力审计:14 个变异体必须全部变红
 python tests/check_features.py     # 4.2 特征/切分(65 项 = 63 鉴别力 + 2 元测试)
 python tests/mut_check_features.py # 4.2 的鉴别力审计:9 个变异体必须全部变红
 python tests/check_nnrank.py       # 4.3 网络/损失/校准(33 项 = 27 鉴别力 + 6 基线)
@@ -202,7 +203,7 @@ proj/
 │    mut_check_cluster.py  3.1 的鉴别力元测试(变异体必须变红)
 │    check_aca.py     3.2 自检(87 项)
 │    mut_check_aca.py 3.2 的鉴别力元测试(变异体必须变红)
-│    check_hmatrix.py 3.3 自检(71 项)
+│    check_hmatrix.py 3.3 自检(79 项)
 │    mut_check_hmatrix.py 3.3 的鉴别力元测试(变异体必须变红)
 │    check_features.py 4.2 特征/切分(65 项)
 │    mut_check_features.py 4.2 的鉴别力元测试(9 个变异体)

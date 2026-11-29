@@ -225,6 +225,46 @@ def section_eps(z, tree) -> None:
            f"{st_r['unconverged_blocks']} 块")
         ok(f"max_rank={r}: matvec 误差 >{floor:g}", e_r > floor, f"{e_r:.2e}")
 
+    # 4.4 需要**逐块**秩上限(NN 按块预测):回调形式必须与整数形式一致、可逐块生效
+    h_cb = build_hmatrix(tree, dense_provider(z), eps=1e-6, max_rank=lambda r, c: 3)
+    st_cb = h_cb.storage()
+    ok("callable max_rank=3 与 int 3 的 max_rank 相同",
+       st_cb["max_rank"] == 3, f"{st_cb['max_rank']}")
+    ok("callable max_rank=3 时块秩都 ≤3",
+       all(b.kind != "lowrank" or b.rank <= 3 for b in h_cb.blocks))
+    # 逐块不同上限:交替给 2/5(按访问顺序,确定)
+    cap_map = {}
+
+    def cap_fn(rows, cols):
+        cap = 2 if len(cap_map) % 2 == 0 else 5
+        cap_map[(rows.tobytes(), cols.tobytes())] = cap
+        return cap
+
+    h_cb2 = build_hmatrix(tree, dense_provider(z), eps=1e-6, max_rank=cap_fn)
+    used = sorted(set(cap_map.values()))
+    ok("逐块回调:两种上限都被用到", used == [2, 5], f"{used}")
+    ok("逐块回调:每块秩 ≤ 自己的上限",
+       all(b.kind != "lowrank" or b.rank <= cap_map[(b.rows.tobytes(), b.cols.tobytes())]
+           for b in h_cb2.blocks))
+    ok("逐块回调:cap=5 的块没被一起截到 2(存在秩 >2 的块)",
+       any(b.kind == "lowrank" and b.rank > 2 for b in h_cb2.blocks))
+    # 回调返回 None = 不设上限(回到 eps 自适应)
+    h_none = build_hmatrix(tree, dense_provider(z), eps=1e-6, max_rank=lambda r, c: None)
+    ok("回调返回 None 时 max_rank 回到自适应(≥ 限秩 3 的秩)",
+       h_none.storage()["max_rank"] >= st_cb["max_rank"])
+    for label, fn in (
+        ("回调返回 0 -> ValueError",
+         lambda: build_hmatrix(tree, dense_provider(z), eps=1e-6, max_rank=lambda r, c: 0)),
+        ("max_rank 传非法类型 -> ValueError",
+         lambda: build_hmatrix(tree, dense_provider(z), eps=1e-6, max_rank="3")),
+    ):
+        try:
+            fn()
+            good = False
+        except ValueError:
+            good = True
+        ok(label, good)
+
 
 # ============================================================================
 # ⑤ 存储统计
