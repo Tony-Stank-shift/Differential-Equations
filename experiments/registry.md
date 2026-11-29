@@ -160,3 +160,17 @@
 - ⚠️ 已撤销 `r=n/4 ⇒ 641` 的外推（模型/区间相关 640–2900，且 ka≈640 网格失效）。
   压缩率 1.579–1.759 是单层结构（169=13²；稠密条目占 N² 53.8%，上限 1.857）的必然结果，
   不代表 H 矩阵压缩率。见 D36。
+
+### EXP-005 · 数据集生成器：SVD 数值秩标签（4.1）
+- 日期: 2026-11-29
+- 脚本: `experiments/exp05_label_dataset.py`（`--quick` 6 case 冒烟；`--verify [--quick]` 复现检查）
+- 配置: ε=1e-6、η=2、k=1；n∈{400,800,1600} × leaf∈{16,32} × ka∈{2,5,10,20,30,50,70,100}
+  （48 个 case）；样本 = 可容许块；特征 = 11 个几何量（无标签后门）
+- 输出: `results/exp05_labels_full.npz`（features / svd_rank / aca_rank / feature_names）、
+  `results/exp05_labels_summary_full.json`、`results/exp05_labels_head_full.csv`（前 5000 行）
+- 耗时: 578 s
+- 结论: **26,448 条**样本（≥2 万）；SVD 秩 min 2 / 中位 3 / p90 5 / max 9；
+  ACA vs SVD 完全一致 58.5%、Δ∈{0,1}、ACA>SVD 41.5%、**ACA<SVD 0%**、Spearman 0.830
+  ⇒ ACA 秩 = SVD 秩 或 +1（SVD 标签会低估 1）。
+- ⚠️ 同一 (n,leaf) 在 8 个 ka 上分块相同 ⇒ 训练/测试**必须按几何分组切分**（D37）。
+  标签可复现：`--verify --quick` 逐位一致（哈希 41b9101de9809c9d）。

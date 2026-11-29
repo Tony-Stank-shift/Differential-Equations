@@ -1,0 +1,89 @@
+{
+  "n_samples": 3306,
+  "svd_rank": {
+    "min": 2,
+    "median": 3.0,
+    "p90": 5.0,
+    "max": 9
+  },
+  "aca_rank": {
+    "min": 3,
+    "median": 4.0,
+    "max": 10
+  },
+  "agreement_exact": 0.6436781609195402,
+  "delta": {
+    "mean": 0.3563218390804598,
+    "median": 0.0,
+    "p95_abs": 1.0,
+    "max_abs": 1
+  },
+  "aca_gt_svd": 0.3563218390804598,
+  "aca_lt_svd": 0.0,
+  "spearman": 0.8039206732180163,
+  "per_case": [
+    {
+      "n_segments": 400,
+      "leaf": 16,
+      "ka": 10.0,
+      "samples": 326,
+      "t_s": 1.388425399985863
+    },
+    {
+      "n_segments": 400,
+      "leaf": 32,
+      "ka": 50.0,
+      "samples": 78,
+      "t_s": 1.0168762000103015
+    },
+    {
+      "n_segments": 800,
+      "leaf": 16,
+      "ka": 2.0,
+      "samples": 652,
+      "t_s": 9.789563900005305
+    },
+    {
+      "n_segments": 800,
+      "leaf": 32,
+      "ka": 20.0,
+      "samples": 326,
+      "t_s": 6.2229437999776565
+    },
+    {
+      "n_segments": 1600,
+      "leaf": 16,
+      "ka": 10.0,
+      "samples": 1192,
+      "t_s": 30.923580300004687
+    },
+    {
+      "n_segments": 1600,
+      "leaf": 32,
+      "ka": 100.0,
+      "samples": 732,
+      "t_s": 22.35217399999965
+    }
+  ],
+  "features": [
+    "ka",
+    "n_segments",
+    "leaf_size",
+    "m",
+    "n",
+    "kL",
+    "dist_center",
+    "r_rows",
+    "r_cols",
+    "dist_min",
+    "angle_center"
+  ],
+  "label_hash": "41b9101de9809c9d",
+  "env": {
+    "python": "3.12.10",
+    "numpy": "2.5.1",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "at_utc": "2026-11-29T07:20:38Z",
+  "note": "标签 = SVD 数值秩 @ ε（D3）；ACA 秩只作对照。样本只含可容许块；特征不含奇异值/残差等标签后门。"
+}
