@@ -27,7 +27,7 @@ EXPERIMENTS: dict[str, tuple[str, str]] = {
     "e2": ("exp02_dense_scaling", "dense solve time/memory vs N"),
     "e3": ("exp03_aca_rank", "ACA block rank characteristics"),
     "e4": ("exp04_hmatrix_scaling", "H-matrix assembly/solve vs N"),
-    "e5": ("exp05_ka_sweep", "block rank vs electrical size ka"),
+    "e5": ("exp04_block_rank_vs_ka", "block rank vs electrical size ka"),
     "e6": ("exp06_nn_endtoend", "fixed rank / ACA / NN end-to-end"),
 }
 
