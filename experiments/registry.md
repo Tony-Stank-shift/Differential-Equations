@@ -207,13 +207,15 @@
   不是分量保证；per-rank 低估集中在 rank 4（4.35%）。见 D39。
 - ⚠️ 1-NN 的 exact/MAE 更好（89.4%/0.106）；NN 的增益是 2% 约束下的 exact，不能写“NN 最好”。
 
-### EXP-008 · 固定秩 / ACA / NN 端到端对比（4.4）
+### EXP-008 · 固定秩 / ACA / NN 端到端对比（4.4，复核后重做）
 - 日期: 2026-11-29
-- 脚本: `experiments/exp08_endtoend.py`（约 3 min）；`src/hmatrix.py` 的 `max_rank` 支持逐块回调
-- 配置: N=1600、leaf=32、η=2；ka=100（分布内）/ ka=150（外推）；fixed r=4..24（eps=0 恰好 r 步）；
-  ACA ε=1e-2..1e-7；NN 预测秩 + margin 0..3
-- 输出: `results/exp08_endtoend_full.json`、`figures/exp08_endtoend.png`
-- 结果: ka=100 — fixed r=8 2.9e-6/3.15×、ACA ε=1e-6 2.9e-7/3.73×、NN m=1 9.6e-8/3.53×、
-  NN m=2 5.3e-9/3.20×；ka=150 — fixed r=8 1.9e-3、ACA 5.1e-6/3.55×、NN m=2 9.5e-7/3.07×。
-- ⚠️ 构建时间 0.3–1.0 s（块取数主导），三线在时间轴重叠 ⇒ 主曲线用误差-压缩比（D40）。
-- ⚠️ NN 外推无 margin 时 ka=150 误差 1.4e-4（28× 于 ACA）⇒ 必须带 margin（≥2）或在线校验。
+- 脚本: `experiments/exp08_endtoend.py`（~8 min）；`src/hmatrix.py` 的 `max_rank` 支持逐块回调
+- 配置: N=1600、leaf=32、η=2；ka=100（数据集内）/ ka=150（频率外推，67% 几何在训练集）；
+  fixed cap r=4..24（eps=0，至多 r 步）；ACA ε=1e-2..1e-9；NN 预测秩+margin 0..3；
+  每个 build 3 次取中位数
+- 输出: `results/exp08_endtoend_full.json`、`figures/exp08_endtoend_full.png`（quick 独立）
+- 结果: ka=100 fixed r=8 2.9e-6/813,952、ACA ε=1e-6 2.9e-7/686,592、ACA ε=1e-9 4.7e-10/804,928、
+  NN m=2 5.3e-9/799,104；ka=150 fixed r=8 1.9e-3、ACA 5.1e-6/722,048、NN m=2 9.5e-7/832,768。
+- **等存储**：NN/ACA = 1.4–3.6×（ka=100）、1.6–18×（ka=150）⇒ NN 不优于 ACA；
+  NN 只优于**均匀固定秩**（同条目下 ~550× 更低误差）。
+- ⚠️ 时间：NN 慢 1.5–2×（732 次逐块推理未批量）；fixed r≥16 饱和（cap 不绑定）。
