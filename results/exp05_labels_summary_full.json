@@ -1,362 +1,407 @@
 {
-  "n_samples": 26448,
+  "rows": 41008,
+  "unique_rows": 40298,
+  "independent_rows": 20504,
+  "groups": 2563,
   "svd_rank": {
     "min": 2,
     "median": 3.0,
     "p90": 5.0,
     "max": 9
   },
-  "aca_rank": {
-    "min": 3,
-    "median": 4.0,
-    "max": 10
+  "aca_vs_svd_all_rows": {
+    "n": 41008,
+    "agreement_exact": 0.6456057354662504,
+    "aco_gt_svd": 0.3543942645337495,
+    "aca_lt_svd": 0.0,
+    "delta_median": 0.0,
+    "delta_p95_abs": 1.0,
+    "delta_max_abs": 1,
+    "spearman": 0.8253980632069985
   },
-  "agreement_exact": 0.5854885057471264,
-  "delta": {
-    "mean": 0.41451149425287354,
-    "median": 0.0,
-    "p95_abs": 1.0,
-    "max_abs": 1
+  "aca_vs_svd_independent": {
+    "n": 20504,
+    "agreement_exact": 0.6540674990245806,
+    "aco_gt_svd": 0.34593250097541944,
+    "aca_lt_svd": 0.0,
+    "delta_median": 0.0,
+    "delta_p95_abs": 1.0,
+    "delta_max_abs": 1,
+    "spearman": 0.8222916325282935
   },
-  "aca_gt_svd": 0.41451149425287354,
-  "aca_lt_svd": 0.0,
-  "spearman": 0.8301880870519384,
+  "margin": {
+    "min_sigma_ratio_over_eps": 1.004824942710125,
+    "count_within_1pct": 40,
+    "max_frob_over_sigma1": 1.4315871600398733
+  },
   "per_case": [
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 2.0,
-      "samples": 326,
-      "t_s": 1.901319800002966
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 1.919023800001014,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 5.0,
-      "samples": 326,
-      "t_s": 1.8378132000216283
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 2.484231300011743,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 10.0,
-      "samples": 326,
-      "t_s": 2.0079727999982424
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 2.3460359999735374,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 20.0,
-      "samples": 326,
-      "t_s": 1.8458542000153102
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 2.0036040999984834,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 30.0,
-      "samples": 326,
-      "t_s": 1.6825989999924786
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 2.1727355000039097,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 50.0,
-      "samples": 326,
-      "t_s": 1.6330017000145745
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 1.9110781000053976,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 70.0,
-      "samples": 326,
-      "t_s": 1.6514323000155855
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 1.922853700001724,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 100.0,
-      "samples": 326,
-      "t_s": 1.558396599983098
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 1032,
+      "t_s": 1.8118861000111792,
+      "partition_sigs": [
+        "383f77fd3c3f",
+        "9986dc9d4856",
+        "f4c39e6065e3"
+      ]
     },
     {
-      "n_segments": 400,
-      "leaf": 32,
+      "n_segments": 800,
       "ka": 2.0,
-      "samples": 78,
-      "t_s": 2.750768199999584
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 5.0,
-      "samples": 78,
-      "t_s": 2.385316400002921
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 10.0,
-      "samples": 78,
-      "t_s": 2.1929780000064056
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 20.0,
-      "samples": 78,
-      "t_s": 1.7182277999818325
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 30.0,
-      "samples": 78,
-      "t_s": 1.566445400007069
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 50.0,
-      "samples": 78,
-      "t_s": 1.6637700999854133
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 70.0,
-      "samples": 78,
-      "t_s": 1.6280987999925856
-    },
-    {
-      "n_segments": 400,
-      "leaf": 32,
-      "ka": 100.0,
-      "samples": 78,
-      "t_s": 1.5752367999812122
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 10.73674399999436,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
     },
     {
       "n_segments": 800,
-      "leaf": 16,
+      "ka": 5.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 8.765974499983713,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 800,
+      "ka": 10.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 7.847832900006324,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 800,
+      "ka": 20.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 6.957184099999722,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 800,
+      "ka": 30.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 6.945606299996143,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 800,
+      "ka": 50.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 6.379956699995091,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 800,
+      "ka": 70.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 6.069365500006825,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 800,
+      "ka": 100.0,
+      "leaves": [
+        8,
+        16,
+        32
+      ],
+      "samples": 2170,
+      "t_s": 5.925717600010103,
+      "partition_sigs": [
+        "46c40d49f438",
+        "ac92bbd97ecc",
+        "d94c962ccb5a"
+      ]
+    },
+    {
+      "n_segments": 1600,
       "ka": 2.0,
-      "samples": 652,
-      "t_s": 10.05492840000079
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 44.182973799994215,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 5.0,
-      "samples": 652,
-      "t_s": 8.520278200012399
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 35.08195930000511,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 10.0,
-      "samples": 652,
-      "t_s": 7.271768100006739
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 32.51494280001498,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 20.0,
-      "samples": 652,
-      "t_s": 6.3980243999976665
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 27.8944230999914,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 30.0,
-      "samples": 652,
-      "t_s": 6.2080622000212315
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 27.6721181999892,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 50.0,
-      "samples": 652,
-      "t_s": 5.886872899980517
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 26.02738769998541,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 70.0,
-      "samples": 652,
-      "t_s": 5.625880299980054
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 24.46266520000063,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     },
     {
-      "n_segments": 800,
-      "leaf": 16,
+      "n_segments": 1600,
       "ka": 100.0,
-      "samples": 652,
-      "t_s": 5.274574200011557
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 2.0,
-      "samples": 326,
-      "t_s": 10.218600899999728
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 5.0,
-      "samples": 326,
-      "t_s": 8.213943699985975
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 10.0,
-      "samples": 326,
-      "t_s": 7.028281400009291
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 20.0,
-      "samples": 326,
-      "t_s": 6.413538599997992
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 30.0,
-      "samples": 326,
-      "t_s": 6.098810399998911
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 50.0,
-      "samples": 326,
-      "t_s": 5.682074700016528
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 70.0,
-      "samples": 326,
-      "t_s": 5.388457799999742
-    },
-    {
-      "n_segments": 800,
-      "leaf": 32,
-      "ka": 100.0,
-      "samples": 326,
-      "t_s": 5.2214476999943145
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 2.0,
-      "samples": 1192,
-      "t_s": 42.26492390001658
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 5.0,
-      "samples": 1192,
-      "t_s": 33.66067449998809
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 10.0,
-      "samples": 1192,
-      "t_s": 28.381094199983636
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 20.0,
-      "samples": 1192,
-      "t_s": 25.35080939999898
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 30.0,
-      "samples": 1192,
-      "t_s": 24.812795099976938
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 50.0,
-      "samples": 1192,
-      "t_s": 23.46745219998411
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 70.0,
-      "samples": 1192,
-      "t_s": 22.311984099971596
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 16,
-      "ka": 100.0,
-      "samples": 1192,
-      "t_s": 20.665259900008095
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 2.0,
-      "samples": 732,
-      "t_s": 39.04875539999921
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 5.0,
-      "samples": 732,
-      "t_s": 31.656074700003956
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 10.0,
-      "samples": 732,
-      "t_s": 27.362289999990026
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 20.0,
-      "samples": 732,
-      "t_s": 24.389045699994313
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 30.0,
-      "samples": 732,
-      "t_s": 25.396516700013308
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 50.0,
-      "samples": 732,
-      "t_s": 24.39354540000204
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 70.0,
-      "samples": 732,
-      "t_s": 22.433491999981925
-    },
-    {
-      "n_segments": 1600,
-      "leaf": 32,
-      "ka": 100.0,
-      "samples": 732,
-      "t_s": 22.02405420001014
+      "leaves": [
+        16,
+        32
+      ],
+      "samples": 1924,
+      "t_s": 24.007070299994666,
+      "partition_sigs": [
+        "658c5de3b697",
+        "c0d0bc26a2cd"
+      ]
     }
   ],
   "features": [
@@ -365,19 +410,62 @@
     "leaf_size",
     "m",
     "n",
-    "kL",
+    "kL_row",
+    "kL_col",
+    "kL_geo",
     "dist_center",
+    "dist_center_over_ka",
     "r_rows",
     "r_cols",
     "dist_min",
+    "dist_min_over_ka",
     "angle_center"
   ],
-  "label_hash": "4b51d05550a7c159",
+  "dense_blocks": 16728,
+  "unconverged_blocks": 0,
+  "feature_hash": "8bd72ea39fb18461",
+  "label_hash": "f2311efc4bec6a08",
+  "config": {
+    "eps": 1e-06,
+    "eta": 2.0,
+    "k": 1.0,
+    "n_list": [
+      400,
+      800,
+      1600
+    ],
+    "leaves": {
+      "400": [
+        8,
+        16,
+        32
+      ],
+      "800": [
+        8,
+        16,
+        32
+      ],
+      "1600": [
+        16,
+        32
+      ]
+    },
+    "ka_list": [
+      2.0,
+      5.0,
+      10.0,
+      20.0,
+      30.0,
+      50.0,
+      70.0,
+      100.0
+    ]
+  },
   "env": {
     "python": "3.12.10",
     "numpy": "2.5.1",
     "platform": "Windows-11-10.0.26200-SP0"
   },
-  "at_utc": "2026-11-29T07:30:23Z",
-  "note": "标签 = SVD 数值秩 @ ε（D3）；ACA 秩只作对照。样本只含可容许块；特征不含奇异值/残差等标签后门。"
+  "at_utc": "2026-11-29T07:53:15Z",
+  "note": "标签 = SVD 数值秩 @ ε（D3）；ACA 秩只作对照。行含转置对：independent_rows 是去转置后的矩阵块数；group_id 把同一块几何在 8 个 ka 上绑成一组，切分必须按 group_id。"
 }

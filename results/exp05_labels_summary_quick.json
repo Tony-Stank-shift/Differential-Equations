@@ -1,68 +1,111 @@
 {
-  "n_samples": 3306,
+  "rows": 3306,
+  "unique_rows": 3243,
+  "independent_rows": 1653,
+  "groups": 1653,
   "svd_rank": {
     "min": 2,
     "median": 3.0,
     "p90": 5.0,
     "max": 9
   },
-  "aca_rank": {
-    "min": 3,
-    "median": 4.0,
-    "max": 10
+  "aca_vs_svd_all_rows": {
+    "n": 3306,
+    "agreement_exact": 0.6436781609195402,
+    "aco_gt_svd": 0.3563218390804598,
+    "aca_lt_svd": 0.0,
+    "delta_median": 0.0,
+    "delta_p95_abs": 1.0,
+    "delta_max_abs": 1,
+    "spearman": 0.8039206732180163
   },
-  "agreement_exact": 0.6436781609195402,
-  "delta": {
-    "mean": 0.3563218390804598,
-    "median": 0.0,
-    "p95_abs": 1.0,
-    "max_abs": 1
+  "aca_vs_svd_independent": {
+    "n": 1653,
+    "agreement_exact": 0.6454930429522081,
+    "aco_gt_svd": 0.3545069570477919,
+    "aca_lt_svd": 0.0,
+    "delta_median": 0.0,
+    "delta_p95_abs": 1.0,
+    "delta_max_abs": 1,
+    "spearman": 0.8026390392481477
   },
-  "aca_gt_svd": 0.3563218390804598,
-  "aca_lt_svd": 0.0,
-  "spearman": 0.8039206732180163,
+  "margin": {
+    "min_sigma_ratio_over_eps": 1.0142224503804427,
+    "count_within_1pct": 0,
+    "max_frob_over_sigma1": 1.4315871600398733
+  },
   "per_case": [
     {
       "n_segments": 400,
-      "leaf": 16,
       "ka": 10.0,
+      "leaves": [
+        16
+      ],
       "samples": 326,
-      "t_s": 1.388425399985863
+      "t_s": 1.171370800002478,
+      "partition_sigs": [
+        "9986dc9d4856"
+      ]
     },
     {
       "n_segments": 400,
-      "leaf": 32,
       "ka": 50.0,
+      "leaves": [
+        32
+      ],
       "samples": 78,
-      "t_s": 1.0168762000103015
+      "t_s": 0.9641434000222944,
+      "partition_sigs": [
+        "f4c39e6065e3"
+      ]
     },
     {
       "n_segments": 800,
-      "leaf": 16,
       "ka": 2.0,
+      "leaves": [
+        16
+      ],
       "samples": 652,
-      "t_s": 9.789563900005305
+      "t_s": 10.142144799989183,
+      "partition_sigs": [
+        "ac92bbd97ecc"
+      ]
     },
     {
       "n_segments": 800,
-      "leaf": 32,
       "ka": 20.0,
+      "leaves": [
+        32
+      ],
       "samples": 326,
-      "t_s": 6.2229437999776565
+      "t_s": 6.218409999972209,
+      "partition_sigs": [
+        "46c40d49f438"
+      ]
     },
     {
       "n_segments": 1600,
-      "leaf": 16,
       "ka": 10.0,
+      "leaves": [
+        16
+      ],
       "samples": 1192,
-      "t_s": 30.923580300004687
+      "t_s": 30.091089199995622,
+      "partition_sigs": [
+        "658c5de3b697"
+      ]
     },
     {
       "n_segments": 1600,
-      "leaf": 32,
       "ka": 100.0,
+      "leaves": [
+        32
+      ],
       "samples": 732,
-      "t_s": 22.35217399999965
+      "t_s": 21.086433000018587,
+      "partition_sigs": [
+        "c0d0bc26a2cd"
+      ]
     }
   ],
   "features": [
@@ -71,19 +114,62 @@
     "leaf_size",
     "m",
     "n",
-    "kL",
+    "kL_row",
+    "kL_col",
+    "kL_geo",
     "dist_center",
+    "dist_center_over_ka",
     "r_rows",
     "r_cols",
     "dist_min",
+    "dist_min_over_ka",
     "angle_center"
   ],
-  "label_hash": "41b9101de9809c9d",
+  "dense_blocks": 1341,
+  "unconverged_blocks": 0,
+  "feature_hash": "91a564513234fdf9",
+  "label_hash": "357b780218630ebc",
+  "config": {
+    "eps": 1e-06,
+    "eta": 2.0,
+    "k": 1.0,
+    "n_list": [
+      400,
+      800,
+      1600
+    ],
+    "leaves": {
+      "400": [
+        8,
+        16,
+        32
+      ],
+      "800": [
+        8,
+        16,
+        32
+      ],
+      "1600": [
+        16,
+        32
+      ]
+    },
+    "ka_list": [
+      2.0,
+      5.0,
+      10.0,
+      20.0,
+      30.0,
+      50.0,
+      70.0,
+      100.0
+    ]
+  },
   "env": {
     "python": "3.12.10",
     "numpy": "2.5.1",
     "platform": "Windows-11-10.0.26200-SP0"
   },
-  "at_utc": "2026-11-29T07:20:38Z",
-  "note": "标签 = SVD 数值秩 @ ε（D3）；ACA 秩只作对照。样本只含可容许块；特征不含奇异值/残差等标签后门。"
+  "at_utc": "2026-11-29T07:47:50Z",
+  "note": "标签 = SVD 数值秩 @ ε（D3）；ACA 秩只作对照。行含转置对：independent_rows 是去转置后的矩阵块数；group_id 把同一块几何在 8 个 ka 上绑成一组，切分必须按 group_id。"
 }

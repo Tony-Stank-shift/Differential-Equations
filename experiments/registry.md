@@ -162,15 +162,19 @@
   不代表 H 矩阵压缩率。见 D36。
 
 ### EXP-005 · 数据集生成器：SVD 数值秩标签（4.1）
-- 日期: 2026-11-29
-- 脚本: `experiments/exp05_label_dataset.py`（`--quick` 6 case 冒烟；`--verify [--quick]` 复现检查）
-- 配置: ε=1e-6、η=2、k=1；n∈{400,800,1600} × leaf∈{16,32} × ka∈{2,5,10,20,30,50,70,100}
-  （48 个 case）；样本 = 可容许块；特征 = 11 个几何量（无标签后门）
-- 输出: `results/exp05_labels_full.npz`（features / svd_rank / aca_rank / feature_names）、
-  `results/exp05_labels_summary_full.json`、`results/exp05_labels_head_full.csv`（前 5000 行）
-- 耗时: 578 s
-- 结论: **26,448 条**样本（≥2 万）；SVD 秩 min 2 / 中位 3 / p90 5 / max 9；
-  ACA vs SVD 完全一致 58.5%、Δ∈{0,1}、ACA>SVD 41.5%、**ACA<SVD 0%**、Spearman 0.830
-  ⇒ ACA 秩 = SVD 秩 或 +1（SVD 标签会低估 1）。
-- ⚠️ 同一 (n,leaf) 在 8 个 ka 上分块相同 ⇒ 训练/测试**必须按几何分组切分**（D37）。
-  标签可复现：`--verify --quick` 逐位一致（哈希 41b9101de9809c9d）。
+- 日期: 2026-11-29（第 1 轮复核后重做）
+- 脚本: `experiments/exp05_label_dataset.py`（`--quick` 冒烟；`--verify` 全量复现检查）
+- 配置: ε=1e-6、η=2、k=1；n∈{400,800,1600} × leaf∈{8,16,32}（n=1600 仅 16/32）×
+  ka∈{2,5,10,20,30,50,70,100}；装配一次 Z 复用给多个 leaf；样本 = 可容许块；特征 15 个几何量
+- 输出: `results/exp05_labels_full.npz`（features / svd_rank / aca_rank / independent / group_id /
+  sigma_margin / frob_over_sigma1）、`results/exp05_labels_summary_full.json`、
+  `results/exp05_labels_head_full.csv`（前 5000 行）
+- 耗时: 320 s
+- 结果: **41,008 行**（唯一 40,298；**独立矩阵块 20,504**；块几何组 2,563）；
+  SVD 秩 min 2 / 中位 3 / p90 5 / max 9；ACA vs SVD 全部行一致 64.6%、ACA>SVD 35.4%、
+  **ACA<SVD 0%**、max|Δ|=1、ρ=0.825（独立块 65.4%/34.6%）。
+- ⚠️ 行数含转置对（A 与 Aᵀ），**独立块 20,504**；切分必须按 `group_id`（同一块几何在 8 个 ka 上
+  绑成一组），**留一 ka 是频率插值（1-NN 精确命中 79.3%）**，不能当新块泛化（D37）。
+- ⚠️ “ACA≥SVD”是**经验事实**：判据差异只允许 ACA<SVD（反例 diag(1,1,1,1.2e-6) → SVD=4、ACA=3），
+  +1 来自 ACA 非最优；边界 ‖A‖_F/σ1 ≤ 1.432、min σ_k/σ1/ε = 1.0048。
+  全量 `--verify` 逐位一致（哈希 f2311efc4bec6a08）。
