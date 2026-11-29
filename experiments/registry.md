@@ -178,3 +178,15 @@
 - ⚠️ “ACA≥SVD”是**经验事实**：判据差异只允许 ACA<SVD（反例 diag(1,1,1,1.2e-6) → SVD=4、ACA=3），
   +1 来自 ACA 非最优；边界 ‖A‖_F/σ1 ≤ 1.432、min σ_k/σ1/ε = 1.0048。
   全量 `--verify` 逐位一致（哈希 f2311efc4bec6a08）。
+
+### EXP-006 · 特征工程与相关性分析（4.2）
+- 日期: 2026-11-29
+- 脚本: `experiments/exp06_features.py`；模块 `src/features.py`
+- 输入: `results/exp05_labels_full.npz`（41,008 行 / 独立块 20,504 / 2,632 个特征等价类）
+- 输出: `results/exp06_features.json`、`figures/exp06_features.png`
+- 结论: 与 SVD 秩相关性最强的是电尺寸/距离类（`kL_geo` ρ=0.722、Pearson 0.883；
+  `dist_min` 0.718、`dist_center` 0.712）；共线 |r|>0.99 五对（kL_row↔r_rows 等）；
+  R²_group=0.5585；线性 `rank≈0.889+2.259·log1p(kL)` 类切分 test R²=0.472。
+- ⚠️ **切分**：按 group_id 切仍有 99.2% 的 test 行“同特征副本已在 train”（1-NN 99.8% 精确）；
+  切分必须按**特征等价类**（class_id），类切分后 1-NN 95.8%。见 D38。
+- ⚠️ 类切分 ≠ 新几何泛化：2,632 类仍是同一族圆；测试集测的是同族内插。
