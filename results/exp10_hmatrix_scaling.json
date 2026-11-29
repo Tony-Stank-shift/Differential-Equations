@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "ka": 100.0,
+    "leaf": 32,
+    "eta": 2.0,
+    "eps": 1e-06,
+    "repeats": 3,
+    "matvec_repeats": 20,
+    "note": "H 侧只测组装+matvec；不测迭代求解（GMRES 未实现）",
+    "at_utc": "2026-11-29T14:38:32Z"
+  },
+  "rows": [
+    {
+      "n_segments": 800,
+      "assemble_s": 2.806048099999316,
+      "dense_solve_s": 0.4142786000156775,
+      "dense_matvec_s": 0.00016200499958358706,
+      "h_build_s": 0.04718809999758378,
+      "h_matvec_s": 0.0013256100006401538,
+      "entries": 299776,
+      "compression": 2.134927412467976,
+      "max_rank": 10,
+      "err_mean": 3.632877823322658e-07,
+      "err_max": 8.12196260269332e-07,
+      "unconverged": 0
+    },
+    {
+      "n_segments": 1600,
+      "assemble_s": 12.236878399999114,
+      "dense_solve_s": 0.49200550001114607,
+      "dense_matvec_s": 0.000604334998934064,
+      "h_build_s": 0.2875266000046395,
+      "h_matvec_s": 0.005804894999891985,
+      "entries": 686592,
+      "compression": 3.7285607755406414,
+      "max_rank": 10,
+      "err_mean": 2.848158599830685e-07,
+      "err_max": 6.374535746379348e-07,
+      "unconverged": 0
+    },
+    {
+      "n_segments": 3200,
+      "assemble_s": 63.65524550000555,
+      "dense_solve_s": 1.0011980000126641,
+      "dense_matvec_s": 0.007015884999418631,
+      "h_build_s": 1.5001396000152454,
+      "h_matvec_s": 0.01483823000016855,
+      "entries": 1482240,
+      "compression": 6.90846286701209,
+      "max_rank": 9,
+      "err_mean": 4.821011896649355e-07,
+      "err_max": 1.235183292141708e-06,
+      "unconverged": 0
+    }
+  ],
+  "fits": {
+    "dense_solve": {
+      "slope": 0.6365270553771142,
+      "intercept": -5.225904714893526,
+      "max_abs_resid_log": 0.17950382191090386,
+      "points": [
+        800,
+        1600,
+        3200
+      ]
+    },
+    "h_build": {
+      "slope": 2.495264933872545,
+      "intercept": -19.70762818349612,
+      "max_abs_resid_log": 0.05172518795997694,
+      "points": [
+        800,
+        1600,
+        3200
+      ]
+    },
+    "h_matvec": {
+      "slope": 1.742295355735466,
+      "intercept": -18.182729954906616,
+      "max_abs_resid_log": 0.17944112149545788,
+      "points": [
+        800,
+        1600,
+        3200
+      ]
+    },
+    "entries": {
+      "slope": 1.1529111361876923,
+      "intercept": 4.913883371744489,
+      "max_abs_resid_log": 0.019711731172833424,
+      "points": [
+        800,
+        1600,
+        3200
+      ]
+    }
+  }
+}

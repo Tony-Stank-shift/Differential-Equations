@@ -223,3 +223,7 @@ proj/
 - 进度:`STATE.md`
 - 决策:`DECISIONS.md`
 - 实验记录:`experiments/registry.md`
+
+## 论文
+- `论文/结果章.md` —— 第 5 章初稿（E1–E6 表 + 图 + 口径/限制 + 数字→文件对照；2026-11-29）
+
