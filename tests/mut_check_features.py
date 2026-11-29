@@ -73,8 +73,8 @@ CASES = [
      lambda t: rep(t, "    rng = np.random.default_rng(seed)", "    rng = np.random.default_rng(0)  # MUTANT"),
      "换 seed 切分不同"),
     ("MUT_class_no_round",
-     lambda t: rep(t, "    F = np.round(np.asarray(features, dtype=np.float64), decimals)",
-                   "    F = np.asarray(features, dtype=np.float64)  # MUTANT: 不舍入"),
+     lambda t: rep(t, "    F = np.round(canonical_features(features, names), decimals)",
+                   "    F = canonical_features(features, names)  # MUTANT: 不舍入"),
      "差异 1e-12 < 1e-9 也同类"),
     ("MUT_class_unique",
      lambda t: rep(t, "    out = np.empty(F.shape[0], dtype=np.int64)\n"
@@ -94,6 +94,14 @@ CASES = [
      lambda t: rep(t, "    return 1.0 - within / total",
                    "    return 1.0  # MUTANT: 永远说组间占满"),
      "单组 -> R²_group = 0"),
+    ("MUT_class_no_canonical",
+     lambda t: rep(t, "    F = np.round(canonical_features(features, names), decimals)",
+                   "    F = np.round(np.asarray(features, dtype=np.float64), decimals)  # MUTANT"),
+     "A 与 Aᵀ 规范化后同类"),
+    ("MUT_component_group_only",
+     lambda t: rep(t, "    for k in keys:\n        first: dict[int, int] = {}",
+                   "    for k in keys[:1]:  # MUTANT: 只合并第一把 key\n        first: dict[int, int] = {}"),
+     "class 相同的行跨 group 合并"),
 ]
 
 

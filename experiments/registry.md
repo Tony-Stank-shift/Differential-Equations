@@ -179,14 +179,16 @@
   +1 来自 ACA 非最优；边界 ‖A‖_F/σ1 ≤ 1.432、min σ_k/σ1/ε = 1.0048。
   全量 `--verify` 逐位一致（哈希 f2311efc4bec6a08）。
 
-### EXP-006 · 特征工程与相关性分析（4.2）
+### EXP-006 · 特征工程与相关性分析（4.2，复核后重做）
 - 日期: 2026-11-29
 - 脚本: `experiments/exp06_features.py`；模块 `src/features.py`
-- 输入: `results/exp05_labels_full.npz`（41,008 行 / 独立块 20,504 / 2,632 个特征等价类）
+- 输入: `results/exp05_labels_full.npz`（41,008 行 / 独立块 20,504）
 - 输出: `results/exp06_features.json`、`figures/exp06_features.png`
-- 结论: 与 SVD 秩相关性最强的是电尺寸/距离类（`kL_geo` ρ=0.722、Pearson 0.883；
-  `dist_min` 0.718、`dist_center` 0.712）；共线 |r|>0.99 五对（kL_row↔r_rows 等）；
-  R²_group=0.5585；线性 `rank≈0.889+2.259·log1p(kL)` 类切分 test R²=0.472。
-- ⚠️ **切分**：按 group_id 切仍有 99.2% 的 test 行“同特征副本已在 train”（1-NN 99.8% 精确）；
-  切分必须按**特征等价类**（class_id），类切分后 1-NN 95.8%。见 D38。
-- ⚠️ 类切分 ≠ 新几何泛化：2,632 类仍是同一族圆；测试集测的是同族内插。
+- 结论: 与 SVD 秩相关性最强的是电尺寸/距离类（`kL_geo` ρ=0.722 / Pearson 0.883；
+  `dist_min` 0.718、`dist_center` 0.712）；共线 5 对、条件数 1.5e7、有效秩 2.52；
+  R²_group=0.5585、R²_class=1.0（in-sample）；partial ρ(kL|ka)=0.925、分层 0.620–0.980；
+  线性 raw kL R²=0.759、15 特征 OLS R²=0.872、1-NN 90.8%（分量切分）。
+- ⚠️ **切分单位 = group ∪ class 的连通分量（246 个）**：只按 group 切 test 99.2% 有同类副本
+  （1-NN 99.8%）；只按 class 切 100% 有同组副本；分量切分双 0%。`class_id` 必须方向规范化
+  （否则 12.06% 的 test 行转置孪生在 train）。见 D38。
+- ⚠️ 246 个分量 ⇒ 测试集独立单元只有 246 个；同族圆内插，不能外推到其它几何。

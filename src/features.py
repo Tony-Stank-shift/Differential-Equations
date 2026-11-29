@@ -41,6 +41,7 @@ import numpy as np
 
 __all__ = [
     "load_dataset", "build_matrix", "split_by_group", "split_by_key", "class_id",
+    "canonical_features", "component_id",
     "assert_no_group_leak", "pearson_spearman", "group_variance_ratio", "SCALE_FEATURES",
 ]
 
@@ -49,24 +50,93 @@ SCALE_FEATURES = ("ka", "kL_row", "kL_col", "kL_geo", "dist_center",
                   "dist_center_over_ka", "r_rows", "r_cols", "dist_min",
                   "dist_min_over_ka")
 
+# 方向对称的列对：A 与 Aᵀ 会把这三对互换，规范化时**排序**
+_DIRECTION_PAIRS = (("m", "n"), ("kL_row", "kL_col"), ("r_rows", "r_cols"))
 
-def class_id(features: np.ndarray, *, decimals: int = 9) -> np.ndarray:
-    """**特征等价类** id：把特征向量四舍五入后哈希。
+# exp05 写盘的特征顺序（class_id 不传 names 时用）
+DEFAULT_NAMES = ("ka", "n_segments", "leaf_size", "m", "n",
+                 "kL_row", "kL_col", "kL_geo", "dist_center", "dist_center_over_ka",
+                 "r_rows", "r_cols", "dist_min", "dist_min_over_ka", "angle_center")
 
-    为什么需要它（4.2 实测）：圆柱是旋转/镜像对称的，同一个块几何会以
-    不同位置反复出现，特征向量**完全相同**；20,504 个独立块只有 2,432 个不同的
-    特征向量（最大类 100 个副本）。按 group_id 切分时，训练集里仍有同特征的副本
-    ⇒ 1-NN 能 99.8% "背原题"。**切分的真正单位是这个类**。
+
+def canonical_features(features: np.ndarray, names=None) -> np.ndarray:
+    """**方向规范化**：把 (m,n)、(kL_row,kL_col)、(r_rows,r_cols) 各自排序。
+
+    为什么（4.2 复核 H1）：A 与 Aᵀ 是同一个矩阵、标签必然相同，但特征里
+    m/n、kL_row/kL_col、r_rows/r_cols 会互换；不规范化的话矩形块会落到不同类，
+    切分后 12.06% 的 test 行其"转置孪生"仍在 train。
+    """
+    F = np.array(features, dtype=np.float64, copy=True)
+    if F.ndim != 2:
+        raise ValueError(f"features 必须是二维,收到 {F.shape}")
+    nm = list(DEFAULT_NAMES if names is None else names)
+    if F.shape[1] != len(nm):
+        raise ValueError(f"features 列数 {F.shape[1]} != 特征名数 {len(nm)}")
+    idx = {n: i for i, n in enumerate(nm)}
+    for a, b in _DIRECTION_PAIRS:
+        if a not in idx or b not in idx:
+            continue
+        ia, ib = idx[a], idx[b]
+        swap = F[:, ia] > F[:, ib]
+        if np.any(swap):
+            F[swap, ia], F[swap, ib] = F[swap, ib].copy(), F[swap, ia].copy()
+    return F
+
+
+def class_id(features: np.ndarray, *, names=None, decimals: int = 9) -> np.ndarray:
+    """**特征等价类** id：方向规范化 + 四舍五入 + 哈希。
+
+    为什么需要它（4.2 实测）：圆柱旋转/镜像对称 ⇒ 同一块几何反复出现，特征向量
+    完全相同；而且 A 与 Aᵀ 是同一个矩阵（标签必然相同）。切分若按"行"或按
+    "块位置"都会留下副本 ⇒ 1-NN 能背原题。**类** = 规范化后的特征向量。
     """
     import zlib
 
-    F = np.round(np.asarray(features, dtype=np.float64), decimals)
-    if F.ndim != 2:
-        raise ValueError(f"features 必须是二维,收到 {F.shape}")
+    F = np.round(canonical_features(features, names), decimals)
     out = np.empty(F.shape[0], dtype=np.int64)
     for i in range(F.shape[0]):
         out[i] = zlib.crc32(F[i].tobytes())
     return out
+
+
+def component_id(*keys: np.ndarray) -> np.ndarray:
+    """把多把 key 的**连通分量**合成一把（并查集）。
+
+    4.2 复核 H1/M5：只按 class 切会留下"同 group 的其它 ka"（100% test 行有同组副本），
+    只按 group 切会留下"同类副本"（99.2%）。最终切分单位 = **group ∪ class 的连通分量**
+    （本数据 246 个分量），保证 train/test 之间既无同组、也无同类。
+    """
+    if not keys:
+        raise ValueError("至少给一把 key")
+    n = len(keys[0])
+    for k in keys:
+        if len(k) != n:
+            raise ValueError("所有 key 长度必须相同")
+    parent = np.arange(n, dtype=np.int64)
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = int(parent[x])
+        return x
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for k in keys:
+        first: dict[int, int] = {}
+        for i, v in enumerate(np.asarray(k)):
+            vi = int(v)
+            if vi in first:
+                union(first[vi], i)
+            else:
+                first[vi] = i
+    roots = np.array([find(i) for i in range(n)], dtype=np.int64)
+    # 把 root 重编号成 0..m-1（稳定顺序）
+    _, inv = np.unique(roots, return_inverse=True)
+    return inv.astype(np.int64)
 
 
 

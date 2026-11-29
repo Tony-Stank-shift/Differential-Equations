@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from features import (SCALE_FEATURES, assert_no_group_leak, build_matrix,  # noqa: E402
-                      class_id, group_variance_ratio, load_dataset, pearson_spearman,
-                      split_by_group, split_by_key)
+                      class_id, component_id, group_variance_ratio, load_dataset,
+                      pearson_spearman, split_by_group, split_by_key)
 
 failures: list[str] = []
 COUNTS = {"disc": 0, "base": 0, "meta": 0}
@@ -99,15 +99,46 @@ def main() -> int:
                                            np.array([0, 1, 2])), "clean") is False)
 
     # ---------------------------------------------------------- 特征等价类
-    print("\n[② 特征等价类：相同向量必须同类]")
+    print("\n[② 特征等价类：相同向量必须同类；**A 与 Aᵀ 必须同类**]")
     F = np.array([[1.0, 2.0], [1.0, 2.0], [1.0, 2.0 + 1e-12], [3.0, 4.0]])
-    c = class_id(F)
+    c = class_id(F, names=["m", "n"])
     ok("逐元素相同的行同类", c[0] == c[1])
     ok("差异 1e-12 < 1e-9 也同类（舍入）", c[0] == c[2])
     ok("可见差异（2.0 vs 4.0）不同类", c[0] != c[3])
     ok("class_id 长度 = 行数", c.size == F.shape[0])
     ok("class_id 是整数数组", np.issubdtype(c.dtype, np.integer))
     ok("class_id 要求二维 -> ValueError", raises(lambda: class_id(np.zeros(3))))
+
+    # A 与 Aᵀ：m/n、kL_row/kL_col、r_rows/r_cols 互换，必须规范化成同一类（复核 H1）
+    names15 = ["ka", "n_segments", "leaf_size", "m", "n", "kL_row", "kL_col", "kL_geo",
+               "dist_center", "dist_center_over_ka", "r_rows", "r_cols", "dist_min",
+               "dist_min_over_ka", "angle_center"]
+    a = np.array([[2.0, 1600, 32, 123, 124, 0.483, 0.487, 0.485, 8.0, 4.0, 1.0, 1.02, 7.5, 3.75, 0.3]])
+    at = a.copy()
+    at[0, [3, 4]] = a[0, [4, 3]]
+    at[0, [5, 6]] = a[0, [6, 5]]
+    at[0, [10, 11]] = a[0, [11, 10]]
+    ca = class_id(np.vstack([a, at]), names=names15)
+    ok("A 与 Aᵀ 规范化后同类（矩形块）", ca[0] == ca[1])
+    b = a.copy()
+    b[0, 14] += 0.5          # 只改角差
+    cb = class_id(np.vstack([a, b]), names=names15)
+    ok("不同角度的同一块不同类", cb[0] != cb[1])
+
+    # ------------------------------------------------------------ 连通分量
+    print("\n[③ 连通分量：group ∪ class 合并]")
+    gid = np.array([0, 0, 0, 1, 1, 2])
+    cl = np.array([5, 5, 6, 6, 6, 7])
+    comp = component_id(gid, cl)
+    ok("group 相同的行合并", comp[0] == comp[1] == comp[2])
+    ok("class 相同的行跨 group 合并（2 与 3、4 通过 class 6 连通）", comp[2] == comp[3] == comp[4])
+    ok("无关的行保持独立", comp[5] != comp[0])
+    ok("分量数 = 2", len(np.unique(comp)) == 2, f"{len(np.unique(comp))}")
+    ok("空 keys -> ValueError", raises(lambda: component_id()))
+    ok("长度不一致 -> ValueError", raises(lambda: component_id(np.array([0, 1]), np.array([0]))))
+    tr_c, va_c, te_c = split_by_key(comp, seed=0)
+    ok("按分量切：group 无重叠", len(set(gid[tr_c]) & set(gid[te_c])) == 0)
+    ok("按分量切：class 无重叠", len(set(cl[tr_c]) & set(cl[te_c])) == 0)
 
     # ------------------------------------------------------------- build_matrix
     print("\n[③ build_matrix：选列 + log 尺度 + 校验]")
@@ -168,7 +199,7 @@ def main() -> int:
         ok("真实数据：特征名 15 个", len(d["names"]) == 15, f"{len(d['names'])}")
         ok("真实数据：group_id 是整数", np.issubdtype(d["group_id"].dtype, np.integer))
         ok("真实数据：independent 是 bool", d["independent"].dtype == bool)
-        cls = class_id(d["features"])
+        cls = class_id(d["features"], names=d["names"])
         ok("真实数据：类数 < 独立块数（对称副本存在）",
            len(np.unique(cls)) < int(d["independent"].sum()),
            f"{len(np.unique(cls))} 类 / {int(d['independent'].sum())} 独立块")
@@ -179,6 +210,14 @@ def main() -> int:
         except ValueError:
             clean = False
         ok("真实数据：按 group_id 切分无泄漏", clean)
+        comp = component_id(d["group_id"], cls)
+        ok("真实数据：分量比类更粗", len(np.unique(comp)) < len(np.unique(cls)),
+           f"{len(np.unique(comp))} 分量")
+        trc, vac, tec = split_by_key(comp, seed=0)
+        ok("真实数据：分量切分 group 无重叠",
+           len(set(d["group_id"][trc]) & set(d["group_id"][tec])) == 0)
+        ok("真实数据：分量切分 class 无重叠",
+           len(set(cls[trc]) & set(cls[tec])) == 0)
 
     print("\n" + "=" * 78)
     total = sum(COUNTS.values())
