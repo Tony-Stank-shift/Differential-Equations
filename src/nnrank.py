@@ -157,21 +157,28 @@ def train_model(X_tr, y_tr, X_va, y_va, *, hidden: int = HIDDEN_DEFAULT,
     return model, {"val_loss": history, "best_epoch": best[2], "best_val": best[0]}
 
 
-def predict_ranks(model, X, *, bias: float = 0.0) -> np.ndarray:
-    """连续输出 + 偏置，四舍五入到整数秩。"""
+def predict_continuous(model, X) -> np.ndarray:
+    """模型连续输出（不取整）。"""
     torch = _torch()
     with torch.no_grad():
         pred = model(torch.as_tensor(X, dtype=torch.float32)).numpy()
     if not np.isfinite(pred).all():
         raise ValueError("模型输出出现非有限值")
-    return np.rint(pred + bias).astype(np.int64)
+    return pred.astype(np.float64)
 
 
-def evaluate(model, X, y, *, bias: float = 0.0) -> dict:
-    """测试/验证指标。**低估率 = P(r̂ < r)**（验收口径）。"""
-    pred = predict_ranks(model, X, bias=bias)
+def predict_ranks(model, X, *, bias: float = 0.0) -> np.ndarray:
+    """连续输出 + 偏置，取整到秩（`np.rint`，**half-to-even**）。"""
+    return np.rint(predict_continuous(model, X) + bias).astype(np.int64)
+
+
+def evaluate_pred(pred: np.ndarray, y, *, bias: float = 0.0) -> dict:
+    """对**连续预测数组**算指标（供模型与基线共用）。"""
     y = np.asarray(y, dtype=np.int64)
-    d = pred - y
+    p = np.rint(np.asarray(pred, dtype=np.float64) + bias).astype(np.int64)
+    if p.size != y.size:
+        raise ValueError("pred/y 长度不一致")
+    d = p - y
     return {
         "n": int(y.size),
         "exact": float(np.mean(d == 0)),
@@ -180,17 +187,41 @@ def evaluate(model, X, y, *, bias: float = 0.0) -> dict:
         "under_rate": float(np.mean(d < 0)),
         "over_rate": float(np.mean(d > 0)),
         "bias": float(bias),
-        "pred_min": int(pred.min()), "pred_max": int(pred.max()),
+        "pred_min": int(p.min()), "pred_max": int(p.max()),
     }
 
 
-def fit_bias(model, X_va, y_va, *, target_under: float = 0.01,
-             grid: np.ndarray | None = None) -> float:
-    """在**验证集**上选最小偏置，使低估率 ≤ target_under；找不到就返回最大格的偏置。"""
+def evaluate(model, X, y, *, bias: float = 0.0) -> dict:
+    """模型在 (X,y) 上的指标。**低估率 = P(r̂ < r)**（验收口径）。"""
+    return evaluate_pred(predict_continuous(model, X), y, bias=bias)
+
+
+def fit_bias_pred(pred: np.ndarray, y, *, target_under: float = 0.02,
+                  max_exact_drop: float = 0.05, grid: np.ndarray | None = None) -> float:
+    """在**验证集**上选加性偏置（对连续预测数组）：
+
+    - 约束 ①：验证低估率 ≤ target_under；
+    - 约束 ②：验证 exact 不能比 b=0 时掉超过 `max_exact_drop`（防"校准悬崖"：
+      复核实测某 seed 在 b=0.5 处 val under 归零、val exact 从 78% 崩到 33%）；
+    - 在满足两条的 b 里选**验证 MAE 最小**的；一条都不满足就返回 0（不硬抬）。
+    """
     if not (0.0 <= target_under < 1.0):
         raise ValueError(f"target_under 必须在 [0,1),收到 {target_under}")
-    grid = np.arange(0.0, 3.01, 0.05) if grid is None else np.asarray(grid, dtype=float)
+    if not (0.0 <= max_exact_drop < 1.0):
+        raise ValueError(f"max_exact_drop 必须在 [0,1),收到 {max_exact_drop}")
+    grid = np.arange(0.0, 3.001, 0.01) if grid is None else np.asarray(grid, dtype=float)
+    exact0 = evaluate_pred(pred, y, bias=0.0)["exact"]
+    best = None
     for b in grid:
-        if evaluate(model, X_va, y_va, bias=float(b))["under_rate"] <= target_under:
-            return float(b)
-    return float(grid[-1])
+        ev = evaluate_pred(pred, y, bias=float(b))
+        if ev["under_rate"] <= target_under and ev["exact"] >= exact0 - max_exact_drop:
+            if best is None or ev["mae"] < best[0] - 1e-12:
+                best = (ev["mae"], float(b))
+    return best[1] if best is not None else 0.0
+
+
+def fit_bias(model, X_va, y_va, *, target_under: float = 0.02,
+             max_exact_drop: float = 0.05, grid: np.ndarray | None = None) -> float:
+    """模型版 `fit_bias_pred`：偏置只在验证集上选。"""
+    return fit_bias_pred(predict_continuous(model, X_va), y_va,
+                         target_under=target_under, max_exact_drop=max_exact_drop, grid=grid)
