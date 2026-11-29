@@ -192,3 +192,15 @@
   （1-NN 99.8%）；只按 class 切 100% 有同组副本；分量切分双 0%。`class_id` 必须方向规范化
   （否则 12.06% 的 test 行转置孪生在 train）。见 D38。
 - ⚠️ 246 个分量 ⇒ 测试集独立单元只有 246 个；同族圆内插，不能外推到其它几何。
+
+### EXP-007 · 秩预测网络（4.3）
+- 日期: 2026-11-29
+- 脚本: `experiments/exp07_nn_train.py`（~55 s，3 seeds）；模块 `src/nnrank.py`
+- 配置: MLP 15→64→64→1；非对称 L1（低估 3×）；训练集 z-score；分量切分（246）；
+  校准偏置只在 val 上选（目标 val 低估率 ≤1%）
+- 输出: `results/exp07_nn_train.json`、`figures/exp07_nn_train.png`
+- 结果（测试集 5,824 行，3 seeds）：校准后低估率 **0.14–1.13%**（均值 0.80%）、exact 83.8%、
+  MAE **0.162**、高估率 15.4%；未校准低估 1.03–2.37%、exact 88.2%、MAE 0.118。
+  基线：OLS exact 71.2%/MAE 0.298/under 13.3%；1-NN exact 89.4%/MAE 0.106/under 5.4%。
+- ⚠️ **1-NN 的 exact/MAE 更好但低估 5.4%**；NN 的增益在低估率（安全侧），
+  论文按 trade-off 写，不能宣称“NN 最好”。见 D39。
