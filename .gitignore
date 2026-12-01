@@ -18,3 +18,9 @@ _scratch/
 # 里面把 O(N^2) 的装配项硬塞进了 N^3 模型,数字是错的 —— 本地留档,不许入库。
 results/exp02_dense_scaling.json
 figures/exp02_dense_scaling.png
+
+# LaTeX 中间产物
+论文/*.aux
+论文/*.log
+论文/*.out
+论文/*.toc
