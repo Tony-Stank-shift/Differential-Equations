@@ -216,7 +216,7 @@
 - 输出: `results/exp08_endtoend_full.json`、`figures/exp08_endtoend_full.png`（quick 独立）
 - 结果: ka=100 fixed r=8 2.9e-6/813,952、ACA ε=1e-6 2.9e-7/686,592、ACA ε=1e-9 4.7e-10/804,928、
   NN m=2 5.3e-9/799,104；ka=150 fixed r=8 1.9e-3、ACA 5.1e-6/722,048、NN m=2 9.5e-7/832,768。
-- **等存储**：NN/ACA = 1.4–3.6×（ka=100）、1.6–18×（ka=150）⇒ NN 不优于 ACA；
+- **等存储**：m=2 时 3.63×（ka=100）/18.1×（ka=150）；全部 margin 下 ka=100 为 0.98–3.63、ka=150 为 0.31–18.1 ⇒ NN 总体不优于 ACA（0.98/0.57 两处例外）；
   NN 只优于**均匀固定秩**（同条目下 ~550× 更低误差）。
 - ⚠️ 时间：NN 慢 1.5–2×（732 次逐块推理未批量）；fixed r≥16 饱和（cap 不绑定）。
 
@@ -224,11 +224,11 @@
 - 脚本: `experiments/exp09_robustness.py`；N∈{800,1600,3200} × ka∈{100,150} × NN 3 seeds
 - 输出: `results/exp09_robustness_full.json`、`figures/exp09_robustness_full.png`
 - 结果: 等存储 NN/ACA 中位 1.5–18×（4.4 结论成立）；**N=3200/ka=100 例外 0.57 [0.23,1.07]**；
-  NN 对均匀固定秩在 6 个几何上均低 10²–10⁵×；**N=3200（几何留出）seed 间误差差 24–46×**；
+  NN 对均匀固定秩在 6 个几何上均更低（N≤1600 低 5×10²–1.5×10³×，N=3200 仅 4–17×）；**N=3200（几何留出）seed 间误差差 24–46×**；
   批量推理 ~0.002 s（4.4 的「慢 1.5–2×」是逐块调用）。
 
 ### EXP-010 · R2 补强：NN 预测电流作 GMRES 初值（无稳定收益，2026-11-30）
-- 脚本: `experiments/exp11_nn_initial_guess.py`（v2，~6 min）
+- 脚本: `experiments/exp11_nn_initial_guess.py`（v2，~15–25 min，视负载；`--diag-only` 只重算谱诊断）
 - 配置: N=200、ka∈[0.5,20] 320 个训练点、K=40（81 模态）、MLP 1→256→512→162（8000 epochs，
   单线程 + deterministic）、留出 8 个 ka（内插留出）、GMRES(rtol=1e-8, restart 60)，
   LinearOperator 精确计 matvec；θ=π/3 用 Fourier 相移

@@ -20,7 +20,12 @@
     "rtol": 1e-08,
     "epochs": 8000,
     "note": "K=40（81 模态）下先报精确电流的截断误差、再报 NN 超额误差；GMRES 用 LinearOperator 精确计 matvec；torch 单线程+deterministic；θ=π/3 用 Fourier 相移（精确）",
-    "at_utc": "2026-12-01T04:37:12Z"
+    "at_utc": "2026-12-01T04:37:12Z",
+    "diag_note": "gmres_sensitivity 由 --diag-only 在同一几何（ka=4.25）重算：非零扰动统一缩放到 r0=1e-3，隔离方向变量",
+    "matrix_structure": {
+      "circulant_deviation": 2.3703509392091064e-15,
+      "normality_defect": 2.6714741548289722e-15
+    }
   },
   "rows": [
     {
@@ -128,7 +133,9 @@
     "iters_wins": 5,
     "iters_losses": 2,
     "matvec_wins": 3,
-    "matvec_losses": 3
+    "matvec_losses": 3,
+    "iters_ties": 1,
+    "matvec_ties": 2
   },
   "theta_pi_over_3": {
     "ka": 10.0,
@@ -143,19 +150,43 @@
       "init": "zero",
       "iters": 12,
       "matvecs": 13,
-      "init_rel": 1.0
+      "init_rel": 1.0,
+      "rel_residual": 6.7894709988680365e-09
     },
     {
       "init": "exact*(1-1e-3)",
       "iters": 10,
       "matvecs": 12,
-      "init_rel": 0.0009999999999999699
+      "init_rel": 0.0009999999999999699,
+      "rel_residual": 1.4653403756695522e-09
     },
     {
-      "init": "exact+orthogonal_1e-3",
+      "init": "Fourier mode (r0=1e-3)",
       "iters": 1,
       "matvecs": 3,
-      "init_rel": 0.0004508251619209791
+      "init_rel": 0.0010000000000000289,
+      "rel_residual": 5.389514285215513e-16
+    },
+    {
+      "init": "random direction (r0=1e-3)",
+      "iters": 26,
+      "matvecs": 28,
+      "init_rel": 0.0009999999999999781,
+      "rel_residual": 6.406551824818251e-09
+    },
+    {
+      "init": "2-mode mixture (r0=1e-3)",
+      "iters": 1,
+      "matvecs": 3,
+      "init_rel": 0.0010000000000000234,
+      "rel_residual": 5.829345699601575e-16
+    },
+    {
+      "init": "slowest eigenvector (r0=1e-3)",
+      "iters": 1,
+      "matvecs": 3,
+      "init_rel": 0.0009999999999999866,
+      "rel_residual": 8.60505077288567e-15
     }
   ]
 }

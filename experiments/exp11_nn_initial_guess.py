@@ -87,6 +87,70 @@ def gmres_count(Z, V, x0) -> dict:
             "time_s": dt, "x": x}
 
 
+def spectral_diagnostics(Z, V, J, target_rel: float = 1e-3) -> list[dict]:
+    """同残差幅度、不同方向的初值对照（复核 H-1）。
+
+    每个“非零扰动”都被缩放到 r0 = target_rel（相对 ||V||），从而隔离“方向”这一变量。
+    说明：Z 是循环/正规矩阵（正规性缺陷 ~1e-15），Fourier 模态是其特征向量，
+    单个特征向量必然 1 步收敛——这不是“正交性的功劳”。
+    """
+    n = J.size
+    phi = 2.0 * np.pi * np.arange(n) / n
+    w, vec = np.linalg.eig(Z)
+    slow = vec[:, int(np.argmin(np.abs(w)))]
+
+    def with_residual(direction):
+        z = Z @ direction
+        alpha = target_rel * np.linalg.norm(V) / np.linalg.norm(z)
+        return J + alpha * direction
+
+    rng = np.random.default_rng(7)
+    rand = rng.normal(size=n) + 1j * rng.normal(size=n)
+    rand /= np.linalg.norm(rand)
+
+    cases = [
+        ("zero", np.zeros(n, dtype=complex)),
+        ("exact*(1-1e-3)", J * (1.0 - 1e-3)),
+        ("Fourier mode (r0=1e-3)", with_residual(np.exp(2j * np.pi * np.arange(n) / n))),
+        ("random direction (r0=1e-3)", with_residual(rand)),
+        ("2-mode mixture (r0=1e-3)", with_residual(np.exp(2j * np.pi * np.arange(n) / n)
+                                                   + np.exp(-2j * np.pi * np.arange(n) / n))),
+        ("slowest eigenvector (r0=1e-3)", with_residual(slow)),
+    ]
+    out = []
+    for label, x0 in cases:
+        g = gmres_count(Z, V, x0)
+        out.append({"init": label, "iters": g["iters"], "matvecs": g["matvecs"],
+                    "init_rel": float(np.linalg.norm(Z @ x0 - V) / np.linalg.norm(V)),
+                    "rel_residual": g["rel_residual"]})
+    return out
+
+
+def diag_only() -> int:
+    """只重算谱诊断并回写 JSON（不重训 NN）。"""
+    ka = float(KA_HELD[1])
+    geom = circle_geometry(ka, N_SEG)
+    Z = assemble_impedance(1.0, geom)
+    V = assemble_excitation(1.0, geom, theta_i=0.0)
+    J, _ = solve_dense(Z, V)
+    diag = spectral_diagnostics(Z, V, J)
+    p = RESULTS / "exp11_nn_initial_guess.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    d["gmres_sensitivity"] = diag
+    d["meta"]["diag_note"] = ("gmres_sensitivity 由 --diag-only 在同一几何（ka=4.25）重算："
+                              "非零扰动统一缩放到 r0=1e-3，隔离方向变量")
+    d["meta"]["matrix_structure"] = {
+        "circulant_deviation": float(np.max(np.abs(Z - np.roll(Z, (1, 1), axis=(0, 1))))),
+        "normality_defect": float(np.max(np.abs(Z @ Z.conj().T - Z.conj().T @ Z))),
+    }
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    for x in diag:
+        print(f"  {x['init']:<32s} {x['iters']:3d} 步  r0={x['init_rel']:.2e}")
+    print(f"  循环偏差 {d['meta']['matrix_structure']['circulant_deviation']:.2e}，"
+          f"正规性缺陷 {d['meta']['matrix_structure']['normality_defect']:.2e}")
+    return 0
+
+
 def main() -> int:
     torch = __import__("torch")
     import torch.nn as nn
@@ -182,24 +246,15 @@ def main() -> int:
     mv_z = [r["matvec_zero"] for r in rows]
     mv_n = [r["matvec_nn"] for r in rows]
 
-    # GMRES 敏感度诊断：同残差幅度、不同方向
+    # GMRES 谱诊断：同残差幅度、不同方向（复核 H-1 要求）
     ka_diag = float(KA_HELD[1])
     geom_d = circle_geometry(ka_diag, N_SEG)
     Z_d = assemble_impedance(1.0, geom_d)
     V_d = assemble_excitation(1.0, geom_d, theta_i=0.0)
     J_d, _ = solve_dense(Z_d, V_d)
-    diag = []
-    for label, x0 in (("zero", np.zeros(N_SEG, dtype=complex)),
-                      ("exact*(1-1e-3)", J_d * (1.0 - 1e-3)),
-                      ("exact+orthogonal_1e-3",
-                       J_d + 1e-3 * np.linalg.norm(J_d) / np.sqrt(N_SEG)
-                       * np.exp(2j * np.pi * np.arange(N_SEG) / N_SEG))):
-        g = gmres_count(Z_d, V_d, x0)
-        init_rel = float(np.linalg.norm(Z_d @ x0 - V_d) / np.linalg.norm(V_d))
-        diag.append({"init": label, "iters": g["iters"], "matvecs": g["matvecs"],
-                     "init_rel": init_rel})
-    print(f"  诊断（ka={ka_diag}）：" + "；".join(
-        f"{d['init']} {d['iters']} 步/残差 {d['init_rel']:.1e}" for d in diag), flush=True)
+    diag = spectral_diagnostics(Z_d, V_d, J_d)
+    print(f"  谱诊断（ka={ka_diag}）：" + "；".join(
+        f"{d['init']} {d['iters']} 步/r0 {d['init_rel']:.1e}" for d in diag), flush=True)
 
     payload = {
         "meta": {"n_segments": N_SEG, "k_modes": K_MODE, "ka_train": [float(KA_TRAIN[0]), float(KA_TRAIN[-1]), len(KA_TRAIN)],
@@ -265,4 +320,4 @@ def make_figure(rows: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(diag_only() if "--diag-only" in sys.argv[1:] else main())
