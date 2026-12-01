@@ -20,7 +20,7 @@
     "rtol": 1e-08,
     "epochs": 8000,
     "note": "K=40（81 模态）下先报精确电流的截断误差、再报 NN 超额误差；GMRES 用 LinearOperator 精确计 matvec；torch 单线程+deterministic；θ=π/3 用 Fourier 相移（精确）",
-    "at_utc": "2026-12-01T04:31:33Z"
+    "at_utc": "2026-12-01T04:37:12Z"
   },
   "rows": [
     {
