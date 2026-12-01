@@ -262,14 +262,20 @@ def main() -> int:
                  "note": "K=40（81 模态）下先报精确电流的截断误差、再报 NN 超额误差；"
                          "GMRES 用 LinearOperator 精确计 matvec；torch 单线程+deterministic；"
                          "θ=π/3 用 Fourier 相移（精确）",
+                 "matrix_structure": {
+                     "circulant_deviation": float(np.max(np.abs(Z_d - np.roll(Z_d, (1, 1), axis=(0, 1))))),
+                     "normality_defect": float(np.max(np.abs(Z_d @ Z_d.conj().T - Z_d.conj().T @ Z_d))),
+                 },
                  "at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
         "rows": rows,
         "summary": {"iters_zero_mean": float(np.mean(its_z)), "iters_nn_mean": float(np.mean(its_n)),
                     "matvec_zero_mean": float(np.mean(mv_z)), "matvec_nn_mean": float(np.mean(mv_n)),
                     "iters_wins": int(sum(a < b for a, b in zip(its_n, its_z))),
                     "iters_losses": int(sum(a > b for a, b in zip(its_n, its_z))),
+                    "iters_ties": int(sum(a == b for a, b in zip(its_n, its_z))),
                     "matvec_wins": int(sum(a < b for a, b in zip(mv_n, mv_z))),
-                    "matvec_losses": int(sum(a > b for a, b in zip(mv_n, mv_z)))},
+                    "matvec_losses": int(sum(a > b for a, b in zip(mv_n, mv_z))),
+                    "matvec_ties": int(sum(a == b for a, b in zip(mv_n, mv_z)))},
         "theta_pi_over_3": {"ka": ka_theta, "excess_error": rot_excess,
                             "iters_zero": gz["iters"], "iters_rot": gr["iters"],
                             "matvec_zero": gz["matvecs"], "matvec_rot": gr["matvecs"]},
