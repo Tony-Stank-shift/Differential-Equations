@@ -43,6 +43,8 @@ matvec 总成本打平（3 胜 3 负 2 平）}，因此没有稳定收益。
 \par\noindent\textbf{关键词：}电磁散射；矩量法；H 矩阵；自适应交叉近似；神经网络；块秩
 \end{abstract}
 
+\newpage
+
 \tableofcontents
 \newpage
 
@@ -529,32 +531,22 @@ E6 & NN 值不值 & $m=2$ 等存储 NN/ACA 3.63/18.1$\times$（全部 margin 0.3
 \end{table}
 
 % ============================================================================
-\subsection{讨论与限制}
-\begin{table}[H]\centering\small
-\caption{课程要求与本文对应}\label{tab:req}
-\begin{tabular}{p{3.2cm}p{2.6cm}p{6.4cm}}\toprule
-要求 & 对应实验/章节 & 结论 \\ \midrule
-快速矩阵分解 & E3/E4（ACA + H 矩阵） & 压缩 2.1--6.9$\times$、存储近线性；无 H 迭代求解 \\
-神经网络模型 & E6（秩预测 + 端到端） & 紧等存储下优于固定秩、不及 ACA；OOD 不稳 \\
-二维积分方程 & E1（EFIE/MoM vs Mie） & $O(h^2)$、远场 2.3e-5 \\
-不同方法对比 & E6 / 表 \ref{tab:e6} & 固定秩、ACA、NN 同表对比 \\
-\bottomrule\end{tabular}\end{table}
+\subsection{讨论与局限}
 \begin{enumerate}
-\item \textbf{快速矩阵分解}：ACA + H 矩阵已实现并实测（E3/E4），存储接近线性；
-但 \textbf{E4 只做到“组装 + matvec”，没有 H 迭代求解}。
-\item \textbf{神经网络模型}：NN 是“\textbf{预测块秩}”参与求解管线，不是直接求解电流；
-NN 只预测块秩，不直接求解电流；本文做了
-“NN 预测初值 $\to$ GMRES 收敛步数”的最小演示（5.7.4）：部分 $ka$ 减少迭代（$33\to28$），
-但低 $ka$ 反增（$9\to13$）、matvec 打平（3 胜 3 负 2 平），\textbf{没有稳定收益}，
-这条路线\textbf{未成立}。
-\item \textbf{NN 的定位}：NN 用纯几何做秩分配，
-\textbf{打不过} ACA 的块级 $\varepsilon$ 自适应；在紧等存储（$r=8$，条目多 1.9\%）下优于固定秩，
-但固定秩多花约 15\% 存储（$r=12$）时会在 6/6 个几何上反超；NN 的价值是免去逐块试选 $r$；
+\item \textbf{H 矩阵求解未实现}：ACA + H 矩阵已实现并实测（E3/E4），存储接近线性；
+但 E4 只做到“组装 + matvec”，没有 H 迭代求解。
+\item \textbf{NN 的定位}：NN 用纯几何预测块秩，不直接求解电流；它打不过 ACA 的块级
+$\varepsilon$ 自适应，在紧等存储（$r=8$，条目多 1.9\%）下优于固定秩，但固定秩多花约
+15\% 存储（$r=12$）时会在 6/6 个几何上反超；NN 的价值是免去逐块试选 $r$。
 它在 OOD 几何上不稳定（seed 间 24--46 倍），必须带 margin。
-\item \textbf{几何/规模限制}：只测圆（光滑凸）、leaf 固定、单机 CPU、$N\le3200$（NN 部分）；
+\item \textbf{初值实验}：5.7.4 让 NN 预测电流作为 GMRES 初值，部分 $ka$ 减少迭代（$33\to28$），
+但低 $ka$ 反增（$9\to13$）、matvec 打平（3 胜 3 负 2 平），没有稳定收益。
+\item \textbf{几何/规模}：只测圆（光滑凸）、leaf 固定、单机 CPU、$N\le3200$（NN 部分）；
 结论不能外推到其它形状或大 $ka$。
-\item \textbf{统计限制}：E6 的测试集只有 \textbf{49 个分量}（行级 5,824 行），行级的
-“低估率 $<$2\%”不是分量级保证；论文报告了 cluster bootstrap CI（上界可达 2.55\%）。
+\item \textbf{统计}：E6 的测试集只有 \textbf{49 个分量}（行级 5,824 行），行级的
+“低估率 $<$2\%”不是分量级保证；cluster bootstrap 的 95\% CI 上界为 2.55\%。
+\item \textbf{共振邻域}：EFIE 在 $ka\approx19.995$ 的内部共振区精度降到 $1.8\times10^{-2}$，
+该区间结果不作精度承诺。
 \end{enumerate}
 
 
@@ -580,9 +572,7 @@ $N=3200$ 时 H 矩阵压缩 $6.9$ 倍、存储接近线性（$N^{1.15}$）；块
 
 \textbf{局限}：（i）几何只测了圆（光滑凸），未覆盖角点、多体与其它形状；
 （ii）E4 只有“组装 + matvec”，没有 H 矩阵的迭代求解器，因此端到端的“求解加速”未实测；
-（iii）NN 是“预测块秩”，不是直接求解电流，按题目“设计神经网络模型来求解”的字面仍需说明；
-我们补做了“NN 预测电流 $\to$ GMRES 初值”的最小演示：部分 $ka$ 减少迭代（$33\to28$），
-但低 $ka$ 反增（$9\to13$）、matvec 打平，没有稳定收益（见 5.7.4）；
+（iii）NN 只预测块秩，不直接求解电流；5.7.4 的初值实验没有稳定收益；
 （iv）E6 的测试集只有 49 个连通分量，行级“低估率 $<2\%$”不是分量级保证；
 （v）EFIE 在内部共振邻域（$ka\approx19.995$）精度下降到 $1.8\times10^{-2}$，该区间结果不作精度承诺。
 
