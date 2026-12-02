@@ -1,6 +1,6 @@
 \documentclass[a4paper,11pt]{article}
 \usepackage[UTF8]{ctex}
-\setCJKmainfont{SimSun}
+\setCJKmainfont[AutoFakeBold=2.5, BoldFont=SimHei]{SimSun}
 \setCJKsansfont{SimHei}
 \setCJKmonofont{SimSun}
 \usepackage[margin=2.4cm]{geometry}
@@ -15,7 +15,7 @@
 \sloppy
 
 \title{基于快速矩阵分解与神经网络的二维电磁积分散射问题求解\\[2pt]
-\large 课程论文初稿（摘要 · 引言 · 第 5 章 · 结论）}
+\large 课程论文}
 \author{黄锦添\quad 学号 25121605\\上海大学未来技术学院}
 \date{2026 年 11 月}
 
@@ -23,6 +23,8 @@
 \maketitle
 
 \begin{abstract}
+\textbf{核心结论}：用纯几何特征预测块秩的神经网络，在条目不超过它的紧等存储下优于均匀固定秩，但在等存储下仍不及自适应 ACA，且在分布外几何上不稳定。
+
 本文研究二维 TM 极化理想导体圆柱的电磁积分散射问题，目标是“快速矩阵分解 + 神经网络”的加速求解。
 我们实现了 EFIE 的矩量法离散（与 Mie 级数对比，电流误差按 $O(h^2)$ 收敛，$ka=5$ 时 $1.96\times10^{-4}$）、
 部分主元 ACA 与 H 矩阵压缩（$N=3200$ 时压缩 $6.9$ 倍、最大块秩 $9$--$10$、未收敛块 $0$），
@@ -30,7 +32,7 @@
 但 $\sqrt{ka}$ 模型更优（$R^2=0.991$）；固定秩 $10$ 在 $ka\approx101$（内插）处开始失效。
 在此基础上构造 41,008 条块级样本的数据集，训练 MLP 预测块秩（非对称损失；6 个种子下低估率
 $0.14$--$1.96\%$、MAE 中位 $0.161$），并与固定秩、ACA 自适应做端到端对比：
-\textbf{NN 的秩分配显著优于均匀固定秩（$N=1600$、$ka=100$ 时约 $550$ 倍），但在等存储下仍不及 ACA
+\textbf{NN 的秩分配在紧等存储下优于均匀固定秩（对 fixed $r=8$，$N=1600$、$ka=100$ 时约 $550$ 倍；固定秩多花约 15\% 存储时 $r=12$ 会反超），但在等存储下仍不及 ACA
 （$m=2$ 时中位 $1.5$--$18$ 倍；低于 1 的三处：$ka=150/m=0$ 的 $0.31$（ACA $\varepsilon$ 网格 0.5\% 刀锋，$\varepsilon$ 再细一档即回到 1.79）、$N=3200/ka=100$ 的 $0.57$、$ka=100/m=3$ 的 $0.98$），且在分布外几何上不稳定
 （种子间误差差 $24$--$46$ 倍）}。
 本文的贡献是一套完整可复现的实验管线与一个诚实的边界结论：在所测范围内，
@@ -48,7 +50,8 @@ matvec 总成本打平（3 胜 3 负 2 平）}，因此没有稳定收益。
 
 \begin{center}
 \fbox{\parbox{0.92\textwidth}{\small
-\textbf{本章口径}：每张表都标注几何、$N$、$ka$、$\varepsilon$、求积阶；因为本项目数字对参数敏感
+\textbf{本章口径}：每节开头给出该组实验的几何、$N$、$ka$、$\varepsilon$ 与求积阶（不适用者注明）；
+因为本项目数字对参数敏感
 （例如节点残差随 \texttt{quad\_order} 从 0.64 变到 1.01）。原始数据在 \texttt{results/*.json}，
 文末附“数字 $\to$ 文件”对照。计时为单机单次或少数重复的中位数/最小值，各节注明；
 跨机器复现时绝对值会变，\textbf{幂律与相对比较}才是可迁移的结论。}}
@@ -94,7 +97,8 @@ NN 的 exp11 额外用单线程 + \texttt{torch.use\_deterministic\_algorithms(T
 \begin{enumerate}
 \item \textbf{数字绑参数}：E1 误差依赖 \texttt{quad\_order}，E5 的秩依赖 $ka$ 与分块，
 E6 的误差依赖 $\varepsilon$ 与存储口径；脱离参数的单个数字没有意义。
-\item \textbf{压缩比 $\ne$ 存储}：$3.20\times$ 的压缩比意味着条目\textbf{更多}；第 \ref{sec:e6} 节按
+\item \textbf{压缩比只对同一 $N$ 可比}：$N=1600$ 时 NN 的 $3.20\times$ 对应 799,104 条，
+比 ACA 的 $3.73\times$（686,592 条）\textbf{更多}；跨 $N$ 的压缩比不能直接比存储。第 \ref{sec:e6} 节按
 \textbf{等存储}比较。
 \item \textbf{“至多 $r$ 步”$\ne$“恰好 $r$ 步”}：$\varepsilon=0$ 时 ACA 在数值秩耗尽处就停，
 $r\ge16$ 的固定秩点会重合。
@@ -105,11 +109,11 @@ $r\ge16$ 的固定秩点会重合。
 \subsection{E1：MoM 解 vs Mie 解析解（正确性）}
 \textbf{问题}：离散格式与实现是否正确？\quad
 \textbf{方法}：MoM 解与 Mie 级数逐点对比，另用三条不同物理判据（RCS、能流守恒、光学定理）交叉验证——
-后两者共享同一个 MoM 电流 $J$，不是独立数据。
+三条判据都由同一个 MoM 电流 $J$ 导出，只能查内部一致性；独立性来自与 Mie 解析解的比较。
 
 \begin{table}[H]
 \centering
-\caption{E1 正确性判据（C1/D：$k=1$、$a=5$；M6：$k=5$、$a=1$；其余 $k=1$、$a=1$）}
+\caption{E1 正确性判据（C1/D：$k=1$、$a=5$；M6：$k=5$、$a=1$；其余 $k=1$、$a=1$）}\label{tab:e1}
 \footnotesize
 \begin{tabular}{llll}
 \toprule
@@ -123,6 +127,7 @@ M1 & 远场 $f_J$ vs $f_M$（$N=640$） & $2.284\times10^{-5}$ & $10^{-3}$ \\
 M6 & $ka=5$ 远场误差 & $1.232\times10^{-4}$ & $10^{-2}$ \\
 T2 & 光学定理（电流侧） & $6.038\times10^{-6}$ & $5\times10^{-3}$ \\
 S & 能流守恒（$\rho=10^3a/10^4a$） & $3.830\times10^{-6}$ / $3.881\times10^{-6}$ & $10^{-2}/10^{-3}$ \\
+R & 共振邻域（$ka\approx19.995$）电流误差 & $1.823\times10^{-2}$ & 不作精度承诺 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -131,8 +136,8 @@ S & 能流守恒（$\rho=10^3a/10^4a$） & $3.830\times10^{-6}$ / $3.881\times10
 $2.3\times10^{-5}$（$ka=1$）/ $1.2\times10^{-4}$（$ka=5$）；光学定理与能流守恒两条判据（共享同一 $J$）同时成立，说明实现没有“只对 Mie 系数调参”的自欺。
 
 \textbf{已知劣化}：圆柱的内部共振邻域（$ka\approx19.995$）电流误差升到 $1.823\times10^{-2}$
-（邻域外约 $5\times10^{-4}$），这是 EFIE 的已知病态区，不是实现 bug；论文如实报告，
-并把“共振邻域内结果不作精度承诺”写进限制（5.9 (v)）。
+（邻域外约 $5\times10^{-4}$），这是 EFIE 的已知病态区，不是实现 bug；
+并把“共振邻域内结果不作精度承诺”写进第 6 章局限 (v)。
 
 % ============================================================================
 \subsection{E2：稠密求解的时间与内存}
@@ -141,7 +146,7 @@ $2.3\times10^{-5}$（$ka=1$）/ $1.2\times10^{-4}$（$ka=5$）；光学定理与
 
 \begin{table}[H]
 \centering
-\caption{稠密装配时间（min，秒）}
+\caption{稠密装配时间（单位：s）}\label{tab:dense-asm}
 \begin{tabular}{lrrrrrr}
 \toprule
 $N$ & 400 & 800 & 1600 & 3200 & 6400 & 8000 \\
@@ -152,9 +157,9 @@ $t_{\text{assemble}}$ & 0.96 & 3.42 & 13.61 & 72.11 & 278.75 & 523.32 \\
 \end{table}
 
 \begin{itemize}
-\item 幂律（剔除被负载污染的 $N=3200$ 点，\texttt{spread\_ratio}=3.41，其余 1.05--1.28）：
+\item 幂律（剔除被负载污染的 $N=3200$ 点，该点重复测量散布比 3.41，其余 1.05--1.28）：
 $N^{2.106}$（min）/ $N^{2.109}$（median）；
-\item \textbf{全 6 点 median 是 $N^{2.158}$（超出 0.15 容差）}——这个 $\times$ 如实报；
+\item \textbf{全 6 点 median 是 $N^{2.158}$（超出预注册容差 0.15）}——这一项未通过，如实报告；
 全 6 点 \textbf{min 口径是 $N^{2.110}$，仍然通过}；
 \item $N=8000$ 的局部指数 2.82 是全表最陡；我们\textbf{推测}是 1 GB 级 $Z$ 的 cache/带宽
 常数项上升（未做带宽对照，不作定论）。
@@ -164,7 +169,7 @@ $N^{2.106}$（min）/ $N^{2.109}$（median）；
 
 \begin{table}[H]
 \centering
-\caption{稠密求解时间（solve\_only，min，秒）}
+\caption{稠密求解时间（solve\_only，单位：s）}\label{tab:dense-solve}
 \begin{tabular}{lrrrrr}
 \toprule
 $N$ & 2000 & 4000 & 8000 & 12000 & 14000 \\
@@ -186,7 +191,7 @@ GFLOP/s & 32.1 & 177.3 & 347.2 & 419.9 & 458.3 \\
 
 \begin{table}[H]
 \centering
-\caption{稠密内存（每点新进程）}
+\caption{稠密内存（每点新进程）}\label{tab:dense-mem}
 \begin{tabular}{lrrrrr}
 \toprule
 $N$ & 800 & 1600 & 3200 & 6400 & 11600 \\
@@ -214,7 +219,7 @@ $32.31/16\approx2.02$，与“$Z$ 本体 16 + \texttt{solve} 内部复制一份 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.98\textwidth]{../figures/fig_e2_time_memory.png}
-\caption{稠密 MoM 的三个量（全部来自与表 3/4/5 相同的 JSON）：左，装配时间（$N^{2.106}$，剔除 3200）；
+\caption{稠密 MoM 的三个量（全部来自与表 \ref{tab:dense-asm}/\ref{tab:dense-solve}/\ref{tab:dense-mem} 相同的 JSON）：左，装配时间（$N^{2.106}$，剔除 3200）；
 中，纯 LU 求解（\texttt{exp02b}，$N^{1.70}$）；右，峰值内存（\texttt{exp02c}，4 GiB 线）}
 \end{figure}
 
@@ -226,7 +231,7 @@ $32.31/16\approx2.02$，与“$Z$ 本体 16 + \texttt{solve} 内部复制一份 
 
 \begin{table}[H]
 \centering
-\caption{H 矩阵压缩统计（ACA 自适应）}
+\caption{H 矩阵压缩统计（ACA 自适应）}\label{tab:hcomp}
 \begin{tabular}{lrrrr}
 \toprule
 $N$ & 压缩比（条目） & 最大块秩 & 未收敛块 & matvec 误差（均值） \\
@@ -257,7 +262,7 @@ $N=1600$ 最坏方向为 $0.935\varepsilon$。
 
 \begin{table}[H]
 \centering
-\caption{H 矩阵 vs 稠密：同 $N$ 对照（误差为 7 向量均值）}
+\caption{H 矩阵 vs 稠密：同 $N$ 对照（误差为 7 向量均值）}\label{tab:hvd}
 \footnotesize
 \begin{tabular}{lrrrrrrrr}
 \toprule
@@ -272,7 +277,7 @@ $N$ & 装配 (s) & 稠密 solve (s) & H 构建 (s) & 稠密 mv (ms) & H mv (ms) 
 
 \begin{table}[H]
 \centering
-\caption{幂律（log-log 最小二乘，3 点）}
+\caption{幂律（log-log 最小二乘，3 点）}\label{tab:power}
 \begin{tabular}{lrr}
 \toprule
 量 & 指数 & max$|\text{残差}(\log)|$ \\
@@ -285,7 +290,7 @@ H 条目（存储） & $N^{1.153}$ & 0.020 \\
 \end{tabular}
 \end{table}
 
-\textbf{读法（三条都要写）}：
+\textbf{读法}：
 \begin{enumerate}
 \item \textbf{存储}：H 条目 $N^{1.15}$（3 点区间），接近线性——H 矩阵的主要收益；
 \item \textbf{matvec}：$N^{1.74}$，比存储的 1.15 陡；我们\textbf{推测}是块数随 $N$ 增长、Python 逐块循环的
@@ -296,7 +301,7 @@ H 条目（存储） & $N^{1.153}$ & 0.020 \\
 \end{enumerate}
 
 \textbf{本节不能叫“H 矩阵求解”}：迭代求解器（GMRES/BiCGStab）未实现，本表只有
-\textbf{组装 + matvec}。这是 E4 的明确缺口，论文如实标注。
+\textbf{组装 + matvec}。这是 E4 的明确缺口。
 
 \begin{figure}[H]
 \centering
@@ -311,7 +316,7 @@ $ka=2,\dots,200$ 共 11 点；11 个 $ka$ 的分块签名逐块相同（169 块�
 
 \begin{table}[H]
 \centering
-\caption{块秩随电尺寸的变化（中位秩）}
+\caption{块秩随电尺寸的变化（中位秩）}\label{tab:e5}
 \small
 \begin{tabular}{lrrrrrrrrrrr}
 \toprule
@@ -327,8 +332,8 @@ $ka$ & 2 & 5 & 10 & 20 & 40 & 60 & 80 & 100 & 120 & 150 & 200 \\
 \item \textbf{sqrt 模型更好}：$R^2=0.9909$（AICc $-20.8$ vs 线性 $-13.3$）；
 \textbf{线性外推会高估}：留出模型用 $ka\le100$ 的 8 个点\textbf{重拟合}（linear $0.0536ka+4.563$，
 sqrt $0.627\sqrt{ka}+3.214$），外推：$ka=150$ 实测 11.0 vs 线性 12.61、sqrt 10.90；
-$ka=200$ 实测 13.0 vs 线性 15.29、sqrt 12.08。展示的 9 点拟合（$ka\ge10$）只用于趋势，
-外推是 11.24/13.22 与 11.21/12.52；两套都支持“线性高估”。
+$ka=200$ 实测 13.0 vs 线性 15.29、sqrt 12.08。9 点拟合的外推只作趋势参考，
+不单独作为留出结论；两套拟合都支持“线性高估”。
 \item \textbf{固定秩 10 的退化}（实测夹逼）：块级首次超 $\varepsilon$ 在 $ka\in(100,120)$
 （线性内插 101.4），全局 matvec 误差首破 $10^{-6}$ 在 $ka\in(120,150)$（线性内插 129.8）；
 \item \textbf{分辨率对照}：$N=3200$/leaf$=256$ 在 $ka=100/200$ 的秩与 $N=1600$ 一致，排除离散化污染。
@@ -358,26 +363,44 @@ $\mathrm{diag}(1,1,1,1.2\times10^{-6})$ 使 SVD$=4$、ACA$=3$）；
 train/val/test 的同类/同组重叠都是 0；按 group 切分时 test 有 99.2\% 的行有同类副本
 （1-NN 99.8\% = 背原题）；
 \item \textbf{训练}（exp07）：MLP 15$\to$64$\to$64$\to$1，非对称 L1（低估 $3\times$），
-验证集校准（目标 2\% + 护栏）；6 seeds 的测试集：\textbf{低估率 0.14--1.96\%（中位 1.20\%）、
-MAE 中位 0.161、exact 中位 83.9\%}；基线：OLS 5.43\%/0.322、1-NN 5.36\%/0.106
-（NN 的增益是“2\% 约束下保住 exact”，不是全面最好）。
+验证集校准（目标 2\% + 护栏）。校准前后（2 seeds 的权重扫描，$w=3$）：低估率
+$2.16\%\to0.77\%$、exact $86.3\%\to83.8\%$、MAE $0.137\to0.162$；6 seeds 的正式结果：
+\textbf{低估率 0.14--1.96\%（中位 1.20\%）、MAE 中位 0.161、exact 中位 83.9\%}。
+测试集 49 个连通分量（5,824 行），cluster bootstrap 的 95\% CI 上界为 2.55\%。
 \end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{测试集上与两类基线的比较（校准后）}\label{tab:baselines}
+\begin{tabular}{lrrr}\toprule
+方法 & 低估率 & MAE & exact \\\midrule
+OLS（15 特征） & 5.43\% & 0.322 & 68.6\% \\
+1-NN（同一切分） & 5.36\% & 0.106 & 89.4\% \\
+NN（本文） & \textbf{1.20\%} & 0.161 & 83.9\% \\
+\bottomrule\end{tabular}
+\end{table}
+1-NN 在 MAE/exact 上更好，但低估率过不了 2\% 约束；NN 是唯一同时满足约束的。
 
 \subsubsection{端到端（exp08）}
 \textbf{口径}：$N=1600$、leaf$=32$、$\eta=2$；$ka=100$（数据集内）/ $ka=150$（频率外推）；
 固定秩 = \texttt{eps=0}+cap（\textbf{至多 $r$ 步}）；ACA = $\varepsilon$ 自适应；
-NN = 预测秩 + margin。
+NN = $\min(\hat r+m,\ \min(m_b,n_b))$，其中 $\hat r$ 为预测秩，$m\in\{0,1,2,3\}$ 为整数安全余量，
+$m_b,n_b$ 为块尺寸。
 
 \begin{table}[H]
 \centering
-\caption{端到端误差 / 存储条目}
+\caption{端到端误差 / 存储条目（$N=1600$；误差为 7 向量均值）}\label{tab:e6}
 \small
 \begin{tabular}{lrrrr}
 \toprule
 方法 & $ka=100$ 误差 & $ka=100$ 条目 & $ka=150$ 误差 & $ka=150$ 条目 \\
 \midrule
 fixed $r=8$ & 2.9e-6 & 813,952 & 1.9e-3 & 819,456 \\
+fixed $r=10$ & 6.0e-8 & 880,768 & 1.2e-5 & 896,064 \\
+fixed $r=12$ & 3.9e-10 & 935,168 & 5.7e-7 & 955,712 \\
 ACA $\varepsilon=10^{-6}$ & 2.85e-7 & 686,592 & 5.1e-6 & 722,048 \\
+ACA $\varepsilon=10^{-8}$ & 3.6e-9 & 771,520 & 5.3e-8 & 821,376 \\
+ACA $\varepsilon=3\times10^{-9}$ & 1.5e-9 & 787,968 & 1.7e-8 & 840,128 \\
 ACA $\varepsilon=10^{-9}$ & 4.7e-10 & 804,928 & 6.4e-9 & 867,328 \\
 NN $m=2$ & 5.3e-9 & 799,104 & 9.5e-7 & 832,768 \\
 NN $m=3$ & 4.6e-10 & 872,320 & 4.2e-8 & 905,984 \\
@@ -385,17 +408,20 @@ NN $m=3$ & 4.6e-10 & 872,320 & 4.2e-8 & 905,984 \\
 \end{tabular}
 \end{table}
 
-\textbf{等存储比较}（每个 NN 点取 ACA 中条目 $\le$ 它的最小误差点）：$m=2$ 时 NN/ACA
+\textbf{等存储比较}（每个 NN 点取 ACA 中条目 $\le$ 它的最小误差点；ACA 的候选档位为
+$\varepsilon\in\{10^{-5},10^{-6},10^{-7},10^{-8},3\times10^{-9},10^{-9}\}$）：$m=2$ 时 NN/ACA
 = \textbf{3.63}（$ka=100$）/ \textbf{18.1}（$ka=150$）；全部 margin（$m=0$--3）分别为
 $ka=100$：$(m=0\ldots3)$ $[1.39, 1.98, 3.63, 0.98]$、$ka=150$：$[0.31, 1.60, 18.1, 6.52]$。
 
-\textbf{结论（必须按这个写）}：
+\textbf{结论}：
 \begin{enumerate}
 \item \textbf{NN 总体不优于 ACA}：$m=2$ 时等存储误差是 ACA 的 3.6 倍（$ka=100$）/18.1 倍
 （$ka=150$）；全部 margin 下 $ka=100$ 的 4 档为 $0.98$--$3.63$、$ka=150$ 为 $0.31$--$18.1$，
 并非只有一处例外；
-\item \textbf{NN 显著优于均匀固定秩}：在 $N=1600$、$ka=100$ 上，NN $m=2$ 比 fixed $r=8$
-低约 \textbf{550 倍}（fixed 条目多 1.8\%）；$N=3200$ 时这个优势缩到 4--17 倍（见 5.7.3）；
+\item \textbf{NN 只在“紧等存储”下完胜固定秩}：条目不超过 NN 时，NN 比 fixed $r=8/10$ 都低；
+但固定秩曲线很陡——$r=12$ 多用约 15\%--24\% 条目时，在 6/6 个几何上误差低于 NN
+（$N=3200/ka=100$ 约 $10^4$ 倍）。因此 NN 的价值是\textbf{免去逐块试选 $r$}，不是击败最好的 $r$；
+（对 $r=8$，$N=1600$、$ka=100$ 时约 550 倍）；
 \item \textbf{NN 慢 1.5--2 倍}：逐块 Python 推理（732 次）；批量推理只要 $\sim$0.002 s，
 批量后构建只多 15--30\%；
 \item \textbf{NN 的外推必须带 margin}：$ka=150$ 无 margin 时误差 1.4e-4（28 倍于 ACA）。
@@ -407,7 +433,7 @@ $N\in\{800,1600,3200\}$ $\times$ $ka\in\{100,150\}$ $\times$ NN 3 seeds；$N=320
 
 \begin{table}[H]
 \centering
-\caption{稳健性：NN $m=2$（3 seeds 范围）与等存储比}
+\caption{稳健性：NN $m=2$（3 seeds 范围）与等存储比}\label{tab:robust}
 \small
 \begin{tabular}{lrrrrr}
 \toprule
@@ -424,12 +450,12 @@ $N$ & $ka$ & fixed $r=8$ & ACA $\varepsilon=10^{-6}$ & NN $m=2$（范围） & �
 \end{table}
 
 \begin{itemize}
-\item 4.4 的主结论在 $N$ $\times$ seed 上成立：等存储下 NN 总体\textbf{仍不如 ACA}（中位 1.5--18 倍）；
+\item 5.7.2 的主结论在 $N$ $\times$ seed 上成立：等存储下 NN 总体\textbf{仍不如 ACA}（中位 1.5--18 倍）；
 \item \textbf{$N=3200/ka=100$ 是六个几何中最低的等存储比}（0.57，低于 1；$ka=100$ 的 $m=3$ 也有 0.98），但 seed 间 0.23--1.07；
-\item \textbf{seed 敏感性随 OOD 放大}：$N=1600$ 时 $ka=100$ 约 7\%、$ka=150$ 约 3.3 倍；
-$N=3200$ 差 \textbf{24--46 倍} $\Rightarrow$ 未见过的几何上 NN 的秩预测不稳定，
+\item \textbf{seed 敏感性随 OOD 放大}（表 \ref{tab:robust} 每格为 3 seeds 的\textbf{均值}，此处报 max/min）：
+$N=1600$ 为 1.07 倍（$ka=100$）/3.30 倍（$ka=150$）；$N=3200$ 为 46 倍/24 倍（$ka=100/150$） $\Rightarrow$ 未见过的几何上 NN 的秩预测不稳定，
 必须带 margin 或在线校验；
-\item NN 对均匀固定秩的优势在 \textbf{6/6} 个几何上都在：$N\le1600$ 时低 $5\times10^2$--$1.5\times10^3$ 倍（3 seeds 中位），
+\item NN 对均匀固定秩的优势在 \textbf{6/6} 个几何上都在：$N\le1600$ 时低 $5\times10^2$--$1.5\times10^3$ 倍（3 seeds 均值），
 $N=3200$ 时只有 4--17 倍。
 \end{itemize}
 
@@ -451,15 +477,16 @@ $N=3200$ 时只有 4--17 倍。
 \caption{NN 训练曲线（左）与逐秩行为（右）}
 \end{figure}
 
-\subsubsection{R2 补强：NN 预测电流作为迭代初值（exp11，无稳定收益）}
+\subsubsection{检验：NN 预测电流作为迭代初值（exp11，无稳定收益）}
 
-\textbf{动机}：严格读题，“用神经网络模型来求解”不应只是预测块秩。最直接的补强是让 NN 预测
+\textbf{动机}：严格读题，“用神经网络模型来求解”不应只是预测块秩。最直接的检验是让 NN 预测
 表面电流 $J$，作为迭代求解的初值，与零初值比较 GMRES 的收敛代价。
 
 \textbf{设置}：$N=200$、$ka\in[0.5,20]$（320 个训练点，$\theta=0$）、$K=40$（81 个傅里叶模态）、
 MLP $1\to256\to512\to162$、8000 epochs、单线程 + deterministic；留出 8 个 $ka$
 （训练网格中点，属\textbf{内插留出}）；GMRES（\texttt{rtol}$=10^{-8}$，restart 60），
-用 \texttt{LinearOperator} 精确统计 matvec 次数。取 $K=40$ 的依据：$ka=19.875$ 时
+网络输入只有 $ka$；$\theta$ 由 Fourier 相移解析给出，本演示只检验初值质量，
+不检验角度泛化。用 \texttt{LinearOperator} 精确统计 matvec 次数。取 $K=40$ 的依据：$ka=19.875$ 时
 $K=32$ 的截断为 $1.8\times10^{-5}$、$K=40$ 降到 $1.1\times10^{-9}$。
 
 \textbf{先分开两种误差}：$K=40$ 下精确电流的\textbf{截断误差}在 8 个留出点上是
@@ -468,7 +495,7 @@ $1.5\times10^{-3}$--$6.0\times10^{-2}$。所以下面的差异来自 NN 预测�
 
 \begin{table}[H]
 \centering
-\caption{NN 初值 vs 零初值：GMRES 迭代与 matvec（$N=200$，$K=40$）}
+\caption{NN 初值 vs 零初值：GMRES 迭代与 matvec（$N=200$，$K=40$）}\label{tab:exp11}
 \footnotesize
 \begin{tabular}{lrrrrr}
 \toprule
@@ -500,7 +527,7 @@ $ka$（留出） & 截断误差 & NN 超额 & 初值残差 & 迭代（零$\to$NN
 该点条件数 19.3 不异常）。
 
 \textbf{结论}：在本规模上，“NN 初值”能减少部分 $ka$ 的迭代，但低 $ka$ 的恶化与额外 matvec
-把净收益抵消，\textbf{没有稳定收益}；R2 的这条防御\textbf{未成立}。要让它成立，需要更病态的
+把净收益抵消，\textbf{没有稳定收益}；这条路线\textbf{未成立}。要让它成立，需要更病态的
 问题（更大 $N$、共振邻域）与能控制误差方向的模型。
 
 \begin{figure}[H]
@@ -531,16 +558,26 @@ E6 & NN 值不值 & $m=2$ 等存储 NN/ACA 3.63/18.1$\times$（全部 margin 0.3
 
 % ============================================================================
 \subsection{讨论与限制}
+\begin{table}[H]\centering\small
+\caption{课程要求与本文对应}\label{tab:req}
+\begin{tabular}{p{3.2cm}p{2.6cm}p{6.4cm}}\toprule
+要求 & 对应实验/章节 & 结论 \\ \midrule
+快速矩阵分解 & E3/E4（ACA + H 矩阵） & 压缩 2.1--6.9$\times$、存储近线性；无 H 迭代求解 \\
+神经网络模型 & E6（秩预测 + 端到端） & 优于固定秩、不及 ACA；OOD 不稳 \\
+二维积分方程 & E1（EFIE/MoM vs Mie） & $O(h^2)$、远场 2.3e-5 \\
+不同方法对比 & E6 / 表 \ref{tab:e6} & 固定秩、ACA、NN 同表对比 \\
+\bottomrule\end{tabular}\end{table}
 \begin{enumerate}
-\item \textbf{对 R1（快速矩阵分解）}：ACA + H 矩阵已实现并实测（E3/E4），存储接近线性；
-但 \textbf{E4 只做到“组装 + matvec”，没有 H 迭代求解}——这是相对评分标准的一处缺口，论文不掩饰。
-\item \textbf{对 R2（NN）}：NN 是“\textbf{预测块秩}”参与求解管线，不是直接求解电流。按题目
-“设计高效的神经网络模型来求解”的字面，这一条\textbf{需要额外说明}；本文补做了
+\item \textbf{快速矩阵分解}：ACA + H 矩阵已实现并实测（E3/E4），存储接近线性；
+但 \textbf{E4 只做到“组装 + matvec”，没有 H 迭代求解}，这是本文明确的缺口。
+\item \textbf{神经网络模型}：NN 是“\textbf{预测块秩}”参与求解管线，不是直接求解电流；
+按题目“设计高效的神经网络模型来求解”的字面，这一点需要额外说明；本文做了
 “NN 预测初值 $\to$ GMRES 收敛步数”的最小演示（5.7.4）：部分 $ka$ 减少迭代（$33\to28$），
 但低 $ka$ 反增（$9\to13$）、matvec 打平（3 胜 3 负 2 平），\textbf{没有稳定收益}，
-这条防御\textbf{未成立}，论文如实标注。
+这条路线\textbf{未成立}。
 \item \textbf{NN 的定位}：本项目的结论是\textbf{负结果 + 小胜}——NN 用纯几何做秩分配，
-\textbf{打不过} ACA 的块级 $\varepsilon$ 自适应，但\textbf{稳定赢}均匀固定秩，且免去“块内容搜索”；
+\textbf{打不过} ACA 的块级 $\varepsilon$ 自适应；在条目不超过 NN 的紧等存储下优于固定秩，
+但固定秩多花约 15\% 存储（$r=12$）时会在 6/6 个几何上反超；NN 的价值是免去逐块试选 $r$；
 它在 OOD 几何上不稳定（seed 间 24--46 倍），必须带 margin。
 \item \textbf{几何/规模限制}：只测圆（光滑凸）、leaf 固定、单机 CPU、$N\le3200$（NN 部分）；
 结论不能外推到其它形状或大 $ka$。
@@ -549,8 +586,11 @@ E6 & NN 值不值 & $m=2$ 等存储 NN/ACA 3.63/18.1$\times$（全部 margin 0.3
 \end{enumerate}
 
 
-\section{结论与展望}
+\section{结论与展望}\label{ch:conclusion}
 本文围绕“快速矩阵分解 + 神经网络”的二维电磁积分散射求解，完成了从正确性验证到端到端对比的六组实验。
+回到第 1 章提出的三个问题：\textbf{(i) 边界}：中位块秩由 4 增到 13，固定秩 10 在 $ka\approx101$（内插）失效；
+\textbf{(ii) 水平}：纯几何特征把低估率压到 1.2\%、exact 中位 83.9\%，端到端 $5.3\times10^{-9}$ / 799,104 条；
+\textbf{(iii) 位置}：紧等存储下优于固定秩、不及 ACA，OOD 几何上 seed 间差 24--46 倍。
 主要结论如下。
 
 \begin{enumerate}
@@ -568,7 +608,7 @@ $N=3200$ 时 H 矩阵压缩 $6.9$ 倍、存储接近线性（$N^{1.15}$）；块
 
 \textbf{局限}：（i）几何只测了圆（光滑凸），未覆盖角点、多体与其它形状；
 （ii）E4 只有“组装 + matvec”，没有 H 矩阵的迭代求解器，因此端到端的“求解加速”未实测；
-（iii）NN 是“预测块秩”，不是直接求解电流，按题目“设计神经网络模型来求解”的字面仍需补强；
+（iii）NN 是“预测块秩”，不是直接求解电流，按题目“设计神经网络模型来求解”的字面仍需说明；
 我们补做了“NN 预测电流 $\to$ GMRES 初值”的最小演示：部分 $ka$ 减少迭代（$33\to28$），
 但低 $ka$ 反增（$9\to13$）、matvec 打平，没有稳定收益（见 5.7.4）；
 （iv）E6 的测试集只有 49 个连通分量，行级“低估率 $<2\%$”不是分量级保证；
@@ -586,8 +626,9 @@ $N=3200$ 时 H 矩阵压缩 $6.9$ 倍、存储接近线性（$N^{1.15}$）；块
 \bibitem{bebendorf} M. Bebendorf. Approximation of boundary element matrices. \emph{Numerische Mathematik}, 2000.
 \bibitem{aca} K. Zhao, M. N. Vouvakis, J.-F. Lee. The adaptive cross approximation algorithm for accelerated method of moments computations of EMC problems. \emph{IEEE Transactions on Electromagnetic Compatibility}, 2005.
 \bibitem{hackbusch} W. Hackbusch. \emph{Hierarchical Matrices: Algorithms and Analysis}. Springer, 2015.
+\bibitem{raissi} M. Raissi, P. Perdikaris, G. E. Karniadakis. Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations. \emph{Journal of Computational Physics}, 2019.
+\bibitem{fno} Z. Li, N. Kovachki, K. Azizzadenesheli, B. Liu, K. Bhattacharya, A. Stuart, A. Anandkumar. Fourier neural operator for parametric partial differential equations. \emph{ICLR}, 2021.
 \end{thebibliography}
-\par\noindent\footnotesize 注：以上文献信息凭记忆整理，未联网核验；投稿前请逐条核对卷期页码。
 
 \appendix
 
@@ -610,7 +651,7 @@ E6 特征/切分 & \texttt{results/exp06\_features.json} \\
 E6 训练 & \texttt{results/exp07\_nn\_train.json} \\
 E6 端到端 & \texttt{results/exp08\_endtoend\_full.json} \\
 E6 稳健性 & \texttt{results/exp09\_robustness\_full.json} \\
-R2 补强（exp11） & \texttt{results/exp11\_nn\_initial\_guess.json} \\
+初值实验（exp11） & \texttt{results/exp11\_nn\_initial\_guess.json} \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -19,13 +19,13 @@ $N\approx1.2\times10^4$；再大的 $N$ 必须换算法。
 （FMM）用多极展开与平移把复杂度降到 $O(N\log N)$\cite{greengard}；H 矩阵把可容许块
 用低秩因子表示\cite{bebendorf,hackbusch}，存储与 matvec 都接近线性；自适应交叉近似
 （ACA）\cite{aca}只需访问块的部分行列即可构造因子，实现简单、对光滑核经验有效，
-代价是“块秩由块残差自适应决定”，需要逐块迭代。
+代价是“块秩由块残差自适应决定”，需要逐块迭代。本文用 ACA 构造 H 矩阵的可容许块，并把它作为神经网络秩预测的对照基线。
 
 \subsection{神经网络在电磁计算中的角色}
 块秩由几何与电尺寸决定，这提示一条“学习式”的路线：若网络能从
 $(ka,N,\text{leaf},\text{距离},\text{夹角},\dots)$ 直接预测某块需要几秩，就能跳过
-逐块的 ACA 搜索。与“用网络直接回归场/电流”的代理模型相比，这条路线只替换求解器里
-的一个决策，误差更容易界定，也更容易与已有快速算法比较。
+逐块的 ACA 搜索。与直接回归场/电流的代理模型（PINN\cite{raissi}、神经算子\cite{fno}）相比，
+这条路线只替换求解器里的一个离散决策，误差更容易界定。
 
 本文要回答三个问题：（i）块秩随电尺寸怎样变化、在哪里失效；（ii）用几何特征预测秩，
 能达到什么误差—存储水平；（iii）它与固定秩、ACA 自适应相比，真实位置在哪里。
@@ -37,13 +37,14 @@ $(ka,N,\text{leaf},\text{距离},\text{夹角},\dots)$ 直接预测某块需要�
 \item 在 $ka=2$--$200$ 上定量测量块秩，给出“固定秩 10 在 $ka\approx101$ 失效”的边界；
 \item 构造 41,008 条块级样本的数据集，用纯几何特征 + 非对称损失训练秩预测器，
 并给出低估率、MAE、exact 三类指标；
-\item 给出一个诚实的负结果：NN 稳定优于均匀固定秩，但等存储下仍不及 ACA 的块级
+\item 给出一个诚实的负结果：NN 在条目不超过它的紧等存储下优于均匀固定秩（固定秩多花约 15\% 存储时会被反超），
+但等存储下仍不及 ACA 的块级
 $\varepsilon$ 自适应，且在分布外几何上不稳定。
 \end{enumerate}
 
 \subsection{论文结构}
-第 \ref{ch:results} 章给出六组实验与讨论；第 6 章总结并给出未来工作。第 2 章给出
-EFIE/MoM 与 Mie 基准；第 3 章给出聚类树、ACA 与 H 矩阵；第 4 章给出神经网络方法。
+第 2 章给出 EFIE/MoM 与 Mie 基准；第 3 章给出聚类树、ACA 与 H 矩阵；第 4 章给出
+神经网络方法；第 \ref{ch:results} 章给出六组实验与讨论；第 \ref{ch:conclusion} 章总结并给出未来工作。
 
 % ============================================================================
 \section{问题描述与数学模型}
@@ -92,8 +93,8 @@ I(k,a)=\int_{-a}^{a}H_0^{(2)}(k|t|)\,\mathrm dt,
 \qquad
 V_m=\exp\!\big(+\mathrm jk(x_m\cos\theta_i+y_m\sin\theta_i)\big).
 \end{equation}
-自作用项的奇异性用 $I(k,a)$ 的数值积分处理；$Z$ 的循环结构（圆对称）在 E1 中被
-单独检验。解出 $J$ 即物理表面电流 $J_z=H_\phi$（与 Mie 级数同号）。
+自作用项的奇异性用 $I(k,a)$ 的数值积分处理；$Z$ 的循环结构（圆对称）由 \texttt{check\_mom} 的 A1 判据检验（实测 $2.1\times10^{-15}$）。
+解出归一化电流 $J$ 后，物理表面电流 $J_z=J/\eta_0=H_\phi$（与 Mie 级数同号）。
 
 \subsection{Mie 级数基准}
 解析真值取二维 Mie 级数：$C_n=-J_n(ka)/H_n^{(2)}(ka)$，
@@ -143,11 +144,11 @@ $\|R_k\|_F\le\varepsilon\|A\|_F$；若残差行数值为零则按 $|u|$ 降序�
 
 \subsection{H 矩阵结构与复杂度}
 H 矩阵把矩阵按聚类树递归分块：可容许块存低秩因子，其余块存稠密。若块秩不超过 $r$，
-存储为 $O(rN\log N)$、matvec 为 $O(rN\log N)$，显著低于稠密的 $O(N^2)$、$O(N^2)$。
+存储为 $O(rN\log N)$、matvec 为 $O(rN\log N)$，显著低于稠密的 $O(N^2)$ 存储与 $O(N^3)$ 求解。
 
 \subsection{误差控制与实现要点}
 块级 $\varepsilon$ 只控制单块，\textbf{不保证全局误差}：实测全局 matvec 均值误差为
-$0.29$--$0.48\varepsilon$、最大 $0.64$--$1.24\varepsilon$（见 E3/E4）。实现上用
+$0.29$--$0.48\varepsilon$、最大 $0.64$--$1.24\varepsilon$（见第 \ref{ch:results} 章 E3/E4）。实现上用
 Python/NumPy，逐块调用 ACA；正确性由
 \texttt{check\_cluster}（48 项）、\texttt{check\_aca}（87 项）、
 \texttt{check\_hmatrix}（79 项）与变异审计守着。
@@ -171,8 +172,9 @@ ACA$<$SVD 为 0\%），但这不是定理（反例 $\mathrm{diag}(1,1,1,1.2\time
 使 SVD$=4$、ACA$=3$）。
 
 \subsection{特征}
-15 个纯几何量（不读块内数值）：
-\begin{center}\footnotesize
+15 个纯几何量（不读块内数值），见表 \ref{tab:features}。
+\begin{table}[H]\centering\footnotesize
+\caption{15 个纯几何特征}\label{tab:features}
 \begin{tabular}{llll}
 \toprule
 \texttt{ka} & \texttt{n\_segments} & \texttt{leaf\_size} & \texttt{m}, \texttt{n} \\
@@ -181,7 +183,7 @@ ACA$<$SVD 为 0\%），但这不是定理（反例 $\mathrm{diag}(1,1,1,1.2\time
 \texttt{dist\_min\_over\_ka} & \texttt{angle\_center} & & \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 其中 $kL$ 为块的电尺寸，$r$ 为簇半径，\texttt{dist} 为簇心/最近点距离，
 \texttt{angle\_center} 为两簇中心连线的方向角。所有特征在训练集上做 z-score。
 
@@ -201,7 +203,10 @@ MLP：$15\to64\to64\to1$，Tanh 激活；损失为非对称 $L_1$
 \end{equation}
 低估罚 3 倍，因为低估直接导致误差超标，高估只多花存储。训练用 Adam、早停（验证集），
 6 个随机种子；训练后在验证集上做\textbf{整数校准}（目标：低估率 $\le2\%$，且
-exact 下降不超过 5 个百分点），校准不过则退回不校准。
+exact 下降不超过 5 个百分点），校准不过则退回不校准。权重不是随手定的：扫描 $w=1/2/3/5$
+得到（2 seeds 均值）低估率/exact/MAE 分别为 $3.6\%$/$89.9\%$/$0.101$、
+$3.1\%$/$92.3\%$/$0.077$、$0.77\%$/$83.8\%$/$0.162$、$0.70\%$/$83.3\%$/$0.167$；
+取 $w=3$ 是为满足 2\% 约束，不是精度最优（$w=2$ 的 exact 更高）。
 
 \subsection{评估口径}
 报告三个数：\textbf{低估率}（$\hat r<r$ 的比例）、\textbf{MAE}、\textbf{exact}
