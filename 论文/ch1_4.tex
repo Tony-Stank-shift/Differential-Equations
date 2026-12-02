@@ -1,0 +1,209 @@
+% ============================================================================
+% 第 1--4 章（由 main.tex \input；章节号由 main.tex 的 setcounter 控制）
+% ============================================================================
+\section{绪论}
+
+\subsection{研究背景与意义}
+电磁散射是雷达目标特性、天线与微波器件设计、电磁兼容等问题的共同基础。二维理想导体
+圆柱是其中最标准的模型问题：几何光滑、解析解（Mie 级数）已知，因而适合把“离散是否
+正确”“快速算法是否有效”这两件事分开检验。本文以二维 TM 极化圆柱为载体，研究
+\emph{快速矩阵分解 + 神经网络} 的求解路线。
+
+电场积分方程（EFIE）经矩量法（MoM）\cite{harrington}离散后得到一个稠密复矩阵
+$Z\in\mathbb{C}^{N\times N}$：存储 $O(N^2)$、直接求解 $O(N^3)$。本机实测（第
+\ref{ch:results} 章 E2）$N=11{,}600$ 时稠密求解峰值已达 $4.118$ GiB，内存墙在
+$N\approx1.2\times10^4$；再大的 $N$ 必须换算法。
+
+\subsection{快速矩阵分解：从 FMM 到 H 矩阵}
+快速算法的共同观察是：Green 函数在“远场块”上光滑，块内元素近似低秩。快速多极子
+（FMM）用多极展开与平移把复杂度降到 $O(N\log N)$\cite{greengard}；H 矩阵把可容许块
+用低秩因子表示\cite{bebendorf,hackbusch}，存储与 matvec 都接近线性；自适应交叉近似
+（ACA）\cite{aca}只需访问块的部分行列即可构造因子，实现简单、对光滑核经验有效，
+代价是“块秩由块残差自适应决定”，需要逐块迭代。
+
+\subsection{神经网络在电磁计算中的角色}
+块秩由几何与电尺寸决定，这提示一条“学习式”的路线：若网络能从
+$(ka,N,\text{leaf},\text{距离},\text{夹角},\dots)$ 直接预测某块需要几秩，就能跳过
+逐块的 ACA 搜索。与“用网络直接回归场/电流”的代理模型相比，这条路线只替换求解器里
+的一个决策，误差更容易界定，也更容易与已有快速算法比较。
+
+本文要回答三个问题：（i）块秩随电尺寸怎样变化、在哪里失效；（ii）用几何特征预测秩，
+能达到什么误差—存储水平；（iii）它与固定秩、ACA 自适应相比，真实位置在哪里。
+
+\subsection{本文工作与贡献}
+\begin{enumerate}
+\item 实现并验证了一条完整、可复现的管线：EFIE/MoM 离散（对 Mie 解析解验证，$O(h^2)$
+收敛）、部分主元 ACA、H 矩阵、块秩数据集、MLP 秩预测、端到端对比；
+\item 在 $ka=2$--$200$ 上定量测量块秩，给出“固定秩 10 在 $ka\approx101$ 失效”的边界；
+\item 构造 41,008 条块级样本的数据集，用纯几何特征 + 非对称损失训练秩预测器，
+并给出低估率、MAE、exact 三类指标；
+\item 给出一个诚实的负结果：NN 稳定优于均匀固定秩，但等存储下仍不及 ACA 的块级
+$\varepsilon$ 自适应，且在分布外几何上不稳定。
+\end{enumerate}
+
+\subsection{论文结构}
+第 \ref{ch:results} 章给出六组实验与讨论；第 6 章总结并给出未来工作。第 2 章给出
+EFIE/MoM 与 Mie 基准；第 3 章给出聚类树、ACA 与 H 矩阵；第 4 章给出神经网络方法。
+
+% ============================================================================
+\section{问题描述与数学模型}
+
+\subsection{二维 TM 散射}
+半径 $a$ 的理想导体（PEC）圆柱置于无界均匀介质中，波数 $k=\omega\sqrt{\mu_0\varepsilon_0}$。
+TM 极化下电场只有 $z$ 分量 $\mathbf E=E_z\hat z$，入射场
+\begin{equation}
+u^{\text{inc}}(\mathbf r)=\exp\!\big(+\mathrm j k(x\cos\theta_i+y\sin\theta_i)\big),
+\end{equation}
+PEC 边界上总场切向分量 $E_z=0$。以 $ka$ 为电尺寸，本文所有精度结论都绑定 $ka$。
+
+\subsection{电场积分方程}
+本项目锁定时间因子 $\mathrm e^{+\mathrm j\omega t}$ 与 Green 函数
+\begin{equation}
+(\nabla^2+k^2)G=\delta(\mathbf r-\mathbf r'),\qquad
+G(\mathbf r,\mathbf r')=\frac{\mathrm j}{4}H_0^{(2)}(kR),\quad R=|\mathbf r-\mathbf r'|.
+\end{equation}
+在这一约定下矢量势满足 $(\nabla^2+k^2)A=-\mu_0J$，故 $A=-\mu_0\int J G$，于是
+\begin{equation}
+E_z^{\text{sca}}=-\partial_t A_z=-\mathrm j\omega A_z
+=+\mathrm j\omega\mu_0\int J_zG
+=-\frac{k}{4}\int J_zH_0^{(2)}(kR)\,\mathrm dl'.
+\end{equation}
+取归一化未知量 $J:=\eta_0J_z$（$\eta_0=\sqrt{\mu_0/\varepsilon_0}$），由
+$E_z^{\text{inc}}+E_z^{\text{sca}}=0$ 得
+\begin{equation}
+\frac{k}{4}\int J\,H_0^{(2)}(kR)\,\mathrm dl'=E_z^{\text{inc}}.
+\label{eq:efie}
+\end{equation}
+注意：教科书常见的 $E_z^{\text{sca}}=-\mathrm j\omega\mu_0\int J_zG$ 配的是
+$(\nabla^2+k^2)G=-\delta$ 那一套约定；两套约定下“由电流求场”的整体符号相反，
+装配式会变号，物理结论（边界条件、RCS）不变。式 \eqref{eq:efie} 与
+\texttt{src/mom.py} 的装配式逐项一致（判据 A2 守着对称性，实测 $2.3\times10^{-15}$）。
+
+\subsection{矩量法离散}
+把圆周分为 $N$ 段，取脉冲基（段上电流为常数）、点匹配（配点取段中点），得线性方程组
+\begin{equation}
+\sum_{n}Z_{mn}J_n=V_m,\qquad
+Z_{mn}=\frac{k}{4}\int_{\text{段 }n}H_0^{(2)}(k|\mathbf r_m-\mathbf r'|)\,\mathrm dl'
+\ (m\neq n),
+\end{equation}
+\begin{equation}
+Z_{mm}=\frac{k}{4}I\!\left(k,\frac{L_m}{2}\right),\qquad
+I(k,a)=\int_{-a}^{a}H_0^{(2)}(k|t|)\,\mathrm dt,
+\qquad
+V_m=\exp\!\big(+\mathrm jk(x_m\cos\theta_i+y_m\sin\theta_i)\big).
+\end{equation}
+自作用项的奇异性用 $I(k,a)$ 的数值积分处理；$Z$ 的循环结构（圆对称）在 E1 中被
+单独检验。解出 $J$ 即物理表面电流 $J_z=H_\phi$（与 Mie 级数同号）。
+
+\subsection{Mie 级数基准}
+解析真值取二维 Mie 级数：$C_n=-J_n(ka)/H_n^{(2)}(ka)$，
+\begin{equation}
+f_M(\phi)=\sqrt{\frac{2}{\pi k}}\,\mathrm e^{+\mathrm j\pi/4}
+\sum_{n}(-1)^nC_n\,\mathrm e^{\mathrm jn(\phi-\theta_i)} .
+\end{equation}
+由电流重建的远场记为 $f_J$，E1 逐点比较 $f_J/f_M$，并用电流、远场、光学定理三条路径
+交叉验证。
+
+\subsection{远场 RCS 与光学定理}
+二维 RCS 按每弧度约定
+\begin{equation}
+\sigma_{2D}(\phi)=\frac{|f(\phi)|^2}{|A|^2},\qquad
+\int_0^{2\pi}\sigma_{2D}\,\mathrm d\phi=\frac{4}{k}\sum_n|C_n|^2,
+\end{equation}
+其中 $|A|^2$ 为归一化面积因子。右式即二维光学定理，用于独立校验（E1 的 T2）。
+
+% ============================================================================
+\section{快速矩阵分解}
+
+\subsection{聚类树与分块}
+把 $N$ 个段按几何位置递归二分（按坐标主轴取中位），得到高度平衡的二叉树，叶节点
+大小不超过 \texttt{leaf}（本文取 32 或 128）。两个节点若在树上足够远，就称为
+\emph{可容许块}；其余块按稠密方式存储。
+
+\subsection{可容许性判据}
+记两簇的球心为 $c_1,c_2$、半径为 $r_1,r_2$，若
+\begin{equation}
+\|c_1-c_2\|\ \ge\ \eta\max(r_1,r_2),\qquad \eta=2,
+\end{equation}
+则块 $(B_1,B_2)$ 可容许。$\eta$ 越大，可容许块越少、压缩越保守；本文固定 $\eta=2$。
+
+\subsection{自适应交叉近似（ACA）}
+设可容许块为 $A\in\mathbb C^{m\times n}$。部分主元 ACA 逐层构造
+\begin{equation}
+A\approx\sum_{k=1}^{r}u_kv_k^{\mathsf T},\qquad
+u_k=\frac{R_{k-1}(:,j_k)}{\delta_k},\quad
+v_k=R_{k-1}(i_k,:),\quad
+\delta_k=R_{k-1}(i_k,j_k),
+\end{equation}
+其中 $i_k=\arg\max_i|u_{k-1}(i)|$，$j_k=\arg\max_j|R_{k-1}(i_k,j)|$，
+$R_k=A-\sum_{l\le k}u_lv_l^{\mathsf T}$ 为残差。停止准则为
+$\|R_k\|_F\le\varepsilon\|A\|_F$；若残差行数值为零则按 $|u|$ 降序换行（回退），
+所有候选行为零即数值秩耗尽、停止。ACA 只访问 $O(r(m+n))$ 个元素，但 $r$ 是
+\emph{自适应}的——这正是后文神经网络要替代的决策。
+
+\subsection{H 矩阵结构与复杂度}
+H 矩阵把矩阵按聚类树递归分块：可容许块存低秩因子，其余块存稠密。若块秩不超过 $r$，
+存储为 $O(rN\log N)$、matvec 为 $O(rN\log N)$，显著低于稠密的 $O(N^2)$、$O(N^2)$。
+
+\subsection{误差控制与实现要点}
+块级 $\varepsilon$ 只控制单块，\textbf{不保证全局误差}：实测全局 matvec 均值误差为
+$0.29$--$0.48\varepsilon$、最大 $0.64$--$1.24\varepsilon$（见 E3/E4）。实现上用
+Python/NumPy，逐块调用 ACA；正确性由
+\texttt{check\_cluster}（48 项）、\texttt{check\_aca}（87 项）、
+\texttt{check\_hmatrix}（79 项）与变异审计守着。
+
+% ============================================================================
+\section{神经网络方法}
+
+\subsection{为什么预测块秩}
+在 H 矩阵装配中，每个可容许块都要跑一次 ACA 才知其秩。若秩能由\textbf{纯几何特征}
+预测，装配就退化为“查表 + 截断”，省去逐块迭代。代价是预测可能偏低（误差变大）或
+偏高（存储变大），因此需要非对称损失与校准。
+
+\subsection{标签：SVD 数值秩}
+对每个可容许块做 SVD，取
+\begin{equation}
+r_\varepsilon(A)=\#\{i:\ \sigma_i/\sigma_1>\varepsilon\},\qquad \varepsilon=10^{-6},
+\end{equation}
+作为标签。选择 SVD 而非 ACA 秩，是因为它定义无歧义、可复现；实验发现
+\texttt{ACA 秩} $=$ SVD 秩或 SVD 秩 $+1$（一致 64.6\%，$\Delta\in\{0,1\}$，
+ACA$<$SVD 为 0\%），但这不是定理（反例 $\mathrm{diag}(1,1,1,1.2\times10^{-6})$
+使 SVD$=4$、ACA$=3$）。
+
+\subsection{特征}
+15 个纯几何量（不读块内数值）：
+\begin{center}\footnotesize
+\begin{tabular}{llll}
+\toprule
+\texttt{ka} & \texttt{n\_segments} & \texttt{leaf\_size} & \texttt{m}, \texttt{n} \\
+\texttt{kL\_row} & \texttt{kL\_col} & \texttt{kL\_geo} & \texttt{dist\_center} \\
+\texttt{dist\_center\_over\_ka} & \texttt{r\_rows} & \texttt{r\_cols} & \texttt{dist\_min} \\
+\texttt{dist\_min\_over\_ka} & \texttt{angle\_center} & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+其中 $kL$ 为块的电尺寸，$r$ 为簇半径，\texttt{dist} 为簇心/最近点距离，
+\texttt{angle\_center} 为两簇中心连线的方向角。所有特征在训练集上做 z-score。
+
+\subsection{数据集与切分}
+数据由 $N\in\{400,800,1600\}$、leaf$\in\{8,16,32\}$、$ka\in\{2,\dots,100\}$ 的
+组合生成，共 \textbf{41,008 行}。同一块会以转置、旋转/镜像、同组不同 $ka$ 的形式
+重复出现，按独立块去重后为 \textbf{20,504 块}、1,968 个特征等价类。
+
+切分必须防泄漏：按 \texttt{group}$\cup$\texttt{class} 的\textbf{连通分量}切分
+（246 个分量），保证训练/验证/测试之间没有同类或同组副本。若按 group 切分，测试集
+仍有 99.2\% 的行带同类副本，1-NN 可达 99.8\%（等于背原题），因此不可用。
+
+\subsection{模型与训练}
+MLP：$15\to64\to64\to1$，Tanh 激活；损失为非对称 $L_1$
+\begin{equation}
+\ell(\hat y,y)=\begin{cases}3\,|\hat y-y|,&\hat y<y\ \text{（低估）},\\|\hat y-y|,&\hat y\ge y,\end{cases}
+\end{equation}
+低估罚 3 倍，因为低估直接导致误差超标，高估只多花存储。训练用 Adam、早停（验证集），
+6 个随机种子；训练后在验证集上做\textbf{整数校准}（目标：低估率 $\le2\%$，且
+exact 下降不超过 5 个百分点），校准不过则退回不校准。
+
+\subsection{评估口径}
+报告三个数：\textbf{低估率}（$\hat r<r$ 的比例）、\textbf{MAE}、\textbf{exact}
+（$\hat r=r$ 的比例）；并对测试集的连通分量做 cluster bootstrap，给出区间。
+基线为 OLS（15 特征）与 1-NN（同一切分），二者用同一套校准流程。
