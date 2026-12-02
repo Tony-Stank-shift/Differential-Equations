@@ -37,7 +37,7 @@ $(ka,N,\text{leaf},\text{距离},\text{夹角},\dots)$ 直接预测某块需要�
 \item 在 $ka=2$--$200$ 上定量测量块秩，给出“固定秩 10 在 $ka\approx101$ 失效”的边界；
 \item 构造 41,008 条块级样本的数据集，用纯几何特征 + 非对称损失训练秩预测器，
 并给出低估率、MAE、exact 三类指标；
-\item 给出一个诚实的负结果：NN 在紧等存储（$r=8$，条目多 1.9\%）下优于均匀固定秩（固定秩多花约 15\% 存储时会被反超），
+\item 给出一个负结果：NN 在紧等存储（$r=8$，条目多 1.9\%）下优于均匀固定秩（固定秩多花约 15\% 存储时会被反超），
 但等存储下仍不及 ACA 的块级
 $\varepsilon$ 自适应，且在分布外几何上不稳定。
 \end{enumerate}
@@ -78,7 +78,7 @@ $E_z^{\text{inc}}+E_z^{\text{sca}}=0$ 得
 注意：教科书常见的 $E_z^{\text{sca}}=-\mathrm j\omega\mu_0\int J_zG$ 配的是
 $(\nabla^2+k^2)G=-\delta$ 那一套约定；两套约定下“由电流求场”的整体符号相反，
 装配式会变号，物理结论（边界条件、RCS）不变。式 \eqref{eq:efie} 与
-\texttt{src/mom.py} 的装配式逐项一致（判据 A2 守着对称性，实测 $2.3\times10^{-15}$）。
+\texttt{src/mom.py} 的装配式逐项一致（对称性误差 $2.3\times10^{-15}$）。
 
 \subsection{矩量法离散}
 把圆周分为 $N$ 段，取脉冲基（段上电流为常数）、点匹配（配点取段中点），得线性方程组
@@ -93,7 +93,7 @@ I(k,a)=\int_{-a}^{a}H_0^{(2)}(k|t|)\,\mathrm dt,
 \qquad
 V_m=\exp\!\big(+\mathrm jk(x_m\cos\theta_i+y_m\sin\theta_i)\big).
 \end{equation}
-自作用项的奇异性用 $I(k,a)$ 的数值积分处理；$Z$ 的循环结构（圆对称）由 \texttt{check\_mom} 的 A1 判据检验（实测 $2.1\times10^{-15}$）。
+自作用项的奇异性用 $I(k,a)$ 的数值积分处理；$Z$ 的循环结构（圆对称）由对称性检验给出 $2.1\times10^{-15}$。
 解出归一化电流 $J$ 后，物理表面电流 $J_z=J/\eta_0=H_\phi$（与 Mie 级数同号）。
 
 \subsection{Mie 级数基准}
@@ -149,9 +149,7 @@ H 矩阵把矩阵按聚类树递归分块：可容许块存低秩因子，其余
 \subsection{误差控制与实现要点}
 块级 $\varepsilon$ 只控制单块，\textbf{不保证全局误差}：实测全局 matvec 均值误差为
 $0.29$--$0.48\varepsilon$、最大 $0.64$--$1.24\varepsilon$（见第 \ref{ch:results} 章 E3/E4）。实现上用
-Python/NumPy，逐块调用 ACA；正确性由
-\texttt{check\_cluster}（48 项）、\texttt{check\_aca}（87 项）、
-\texttt{check\_hmatrix}（79 项）与变异审计守着。
+Python/NumPy，逐块调用 ACA，并配有单元测试与变异测试。
 
 % ============================================================================
 \section{神经网络方法}
@@ -208,7 +206,7 @@ exact 下降不超过 5 个百分点），校准不过则退回不校准。权�
 $3.1\%$/$92.3\%$/$0.077$、$0.77\%$/$83.8\%$/$0.162$、$0.70\%$/$83.3\%$/$0.167$；
 取 $w=3$ 是为满足 2\% 约束，不是精度最优（$w=2$ 的 exact 更高）。
 
-\subsection{评估口径}
+\subsection{评估指标}
 报告三个数：\textbf{低估率}（$\hat r<r$ 的比例）、\textbf{MAE}、\textbf{exact}
 （$\hat r=r$ 的比例）；并对测试集的连通分量做 cluster bootstrap，给出区间。
 基线为 OLS（15 特征）与 1-NN（同一切分），二者用同一套校准流程。

@@ -43,19 +43,15 @@ matvec 总成本打平（3 胜 3 负 2 平）}，因此没有稳定收益。
 \par\noindent\textbf{关键词：}电磁散射；矩量法；H 矩阵；自适应交叉近似；神经网络；块秩
 \end{abstract}
 
+\tableofcontents
+\newpage
+
 \input{ch1_4.tex}
 
 \setcounter{section}{4}
 \section{实验结果与分析}\label{ch:results}
 
-\begin{center}
-\fbox{\parbox{0.92\textwidth}{\small
-\textbf{本章口径}：每节开头给出该组实验的几何、$N$、$ka$、$\varepsilon$ 与求积阶（不适用者注明）；
-因为本项目数字对参数敏感
-（例如节点残差随 \texttt{quad\_order} 从 0.64 变到 1.01）。原始数据在 \texttt{results/*.json}，
-文末附“数字 $\to$ 文件”对照。计时为单机单次或少数重复的中位数/最小值，各节注明；
-跨机器复现时绝对值会变，\textbf{幂律与相对比较}才是可迁移的结论。}}
-\end{center}
+
 
 % ============================================================================
 \subsection{实验设置与可复现性}
@@ -81,29 +77,6 @@ Python / numpy / torch & 3.12.10 / 2.5.1 / 2.13.0+cpu \\
 二维 TM 极化、半径 $a$ 的理想导体圆柱，波数 $k=1$；以 $ka$ 为电尺寸。EFIE 离散为脉冲基与
 点匹配的矩量法（MoM），阻抗矩阵 $Z\in\mathbb{C}^{N\times N}$。解析真值取 Mie 级数 \cite{mie}
 $C_n=-J_n(ka)/H_n^{(2)}(ka)$。所有“误差”均为相对 2-范数，除非另注。
-
-\subsubsection{复现与自检}
-\begin{itemize}
-\item 一键复现：\texttt{python run\_all.py}；单节命令见各小节。
-\item 自检：\texttt{green 17 / quad 28 / mom 72 / rcs 72 = 189} 项，另有
-\texttt{check\_cluster 48}、\texttt{check\_aca 87}、\texttt{check\_hmatrix 79}、
-\texttt{check\_features 65}、\texttt{check\_nnrank 33}，全部 exit 0。
-\item 变异审计：\texttt{10 / 20 / 13 / 14 / 9 / 7} 个变异体全部被抓。
-\item 随机性：所有实验固定种子；NN 训练报 3--6 个种子的区间，不只报最好看的那个。
-NN 的 exp11 额外用单线程 + \texttt{torch.use\_deterministic\_algorithms(True)} 保证同种子逐位一致。
-\end{itemize}
-
-\subsubsection{口径纪律}
-\begin{enumerate}
-\item \textbf{数字绑参数}：E1 误差依赖 \texttt{quad\_order}，E5 的秩依赖 $ka$ 与分块，
-E6 的误差依赖 $\varepsilon$ 与存储口径；脱离参数的单个数字没有意义。
-\item \textbf{压缩比只对同一 $N$ 可比}：$N=1600$ 时 NN 的 $3.20\times$ 对应 799,104 条，
-比 ACA 的 $3.73\times$（686,592 条）\textbf{更多}；跨 $N$ 的压缩比不能直接比存储。第 \ref{sec:e6} 节按
-\textbf{等存储}比较。
-\item \textbf{“至多 $r$ 步”$\ne$“恰好 $r$ 步”}：$\varepsilon=0$ 时 ACA 在数值秩耗尽处就停，
-$r\ge16$ 的固定秩点会重合。
-\item \textbf{计时}：E2/E4 的时间是单机实测；跨机器只比较幂律与相对值。
-\end{enumerate}
 
 % ============================================================================
 \subsection{E1：MoM 解 vs Mie 解析解（正确性）}
@@ -159,7 +132,7 @@ $t_{\text{assemble}}$ & 0.96 & 3.42 & 13.61 & 72.11 & 278.75 & 523.32 \\
 \begin{itemize}
 \item 幂律（剔除被负载污染的 $N=3200$ 点，该点重复测量散布比 3.41，其余 1.05--1.28）：
 $N^{2.106}$（min）/ $N^{2.109}$（median）；
-\item \textbf{全 6 点 median 是 $N^{2.158}$（超出预注册容差 0.15）}——这一项未通过，如实报告；
+\item \textbf{全 6 点 median 是 $N^{2.158}$（超出容差 0.15）}——该口径未通过这一容差；
 全 6 点 \textbf{min 口径是 $N^{2.110}$，仍然通过}；
 \item $N=8000$ 的局部指数 2.82 是全表最陡；我们\textbf{推测}是 1 GB 级 $Z$ 的 cache/带宽
 常数项上升（未做带宽对照，不作定论）。
@@ -180,11 +153,11 @@ GFLOP/s & 32.1 & 177.3 & 347.2 & 419.9 & 458.3 \\
 \end{tabular}
 \end{table}
 
-\textbf{读法}：本表是 \texttt{exp02b} 的 \texttt{solve\_only}；$N=12{,}000/14{,}000$ 各测 1 次，
+本表给出纯 LU 求解时间（\texttt{solve\_only}）；$N=12{,}000/14{,}000$ 各测 1 次，
 且 $14{,}000$ 来自旧内存守卫窗口，与 12,000 跨窗口不可比。纯 LU 不分配 $Z$，
 因此不受“装配 + 求解”的内存墙约束。有效指数只有 \textbf{1.70}，不是 3——这是 BLAS 并行效率随 $N$ 上升
 （32$\to$458 GFLOP/s）造成的，不是算法阶变了。渐近的 $O(N^3)$ 要在 $N$ 远大于本机内存墙之后
-才能看到；$N\le14000$ 的实测区间里，“每元成本”本身在下降。论文不拿 1.70 当算法阶。
+才能看到；$N\le14000$ 的实测区间里，“每元成本”本身在下降。因此 1.70 只反映本区间的并行效率，不是算法阶。
 
 \subsubsection{内存}
 每点开新进程测峰值工作集（顺序测会被大 $N$ 污染）：
@@ -208,7 +181,7 @@ $Z$ 足迹（MiB） & 10.6 & 39.9 & 157.4 & 625.8 & 2054.2 \\
 全 5 点中位 16.12，$N=800$ 为 17.34（固定开销）；
 \item 峰值拟合：$\text{peak}=72.6\ \text{MiB}+32.31\,N^2$ B（最大残差 6.1 MiB），
 $32.31/16\approx2.02$，与“$Z$ 本体 16 + \texttt{solve} 内部复制一份 16”一致；
-\item \textbf{4 GiB 口径实测越过}：$N=11{,}600$ 峰值 $4.118$ GiB（$4.422$ GB）；
+\item \textbf{4 GiB 口径下实测越过}：$N=11{,}600$ 峰值 $4.118$ GiB（$4.422$ GB）；
 \item 内存墙（按当时 6.25 GiB 可用量的真实守卫）：$N\approx11{,}745$。若错用“总内存 $\times0.8$”
 会把墙高估 71.7\%（20,160 vs 11,745）。
 \end{itemize}
@@ -219,7 +192,7 @@ $32.31/16\approx2.02$，与“$Z$ 本体 16 + \texttt{solve} 内部复制一份 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.98\textwidth]{../figures/fig_e2_time_memory.png}
-\caption{稠密 MoM 的三个量（全部来自与表 \ref{tab:dense-asm}/\ref{tab:dense-solve}/\ref{tab:dense-mem} 相同的 JSON）：左，装配时间（$N^{2.106}$，剔除 3200）；
+\caption{稠密 MoM 的三个量（与表 \ref{tab:dense-asm}/\ref{tab:dense-solve}/\ref{tab:dense-mem} 同源）：左，装配时间（$N^{2.106}$，剔除 3200）；
 中，纯 LU 求解（\texttt{exp02b}，$N^{1.70}$）；右，峰值内存（\texttt{exp02c}，4 GiB 线）}
 \end{figure}
 
@@ -256,7 +229,7 @@ $N=1600$ 最坏方向为 $0.935\varepsilon$。
 
 % ============================================================================
 \subsection{E4：H 矩阵组装 / matvec 时间 vs $N$}
-\textbf{口径}：$ka=100$、leaf$=32$、$\eta=2$、$\varepsilon=10^{-6}$；稠密侧
+\textbf{设置}：$ka=100$、leaf$=32$、$\eta=2$、$\varepsilon=10^{-6}$；稠密侧
 \texttt{np.linalg.solve} 与 \texttt{Z@x}；H 侧 \texttt{build\_hmatrix}（ACA）与
 \texttt{H.matvec}；各 3 次取 min、matvec 20 次取中位。
 
@@ -290,7 +263,6 @@ H 条目（存储） & $N^{1.153}$ & 0.020 \\
 \end{tabular}
 \end{table}
 
-\textbf{读法}：
 \begin{enumerate}
 \item \textbf{存储}：H 条目 $N^{1.15}$（3 点区间），接近线性——H 矩阵的主要收益；
 \item \textbf{matvec}：$N^{1.74}$，比存储的 1.15 陡；我们\textbf{推测}是块数随 $N$ 增长、Python 逐块循环的
@@ -300,8 +272,7 @@ H 条目（存储） & $N^{1.153}$ & 0.020 \\
 （两项占比未单独计时，暂为推测）。
 \end{enumerate}
 
-\textbf{本节不能叫“H 矩阵求解”}：迭代求解器（GMRES/BiCGStab）未实现，本表只有
-\textbf{组装 + matvec}。这是 E4 的明确缺口。
+本表只给出组装与 matvec；迭代求解器（GMRES/BiCGStab）未实现，因此不报告“求解时间”。
 
 \begin{figure}[H]
 \centering
@@ -570,13 +541,13 @@ E6 & NN 值不值 & $m=2$ 等存储 NN/ACA 3.63/18.1$\times$（全部 margin 0.3
 \bottomrule\end{tabular}\end{table}
 \begin{enumerate}
 \item \textbf{快速矩阵分解}：ACA + H 矩阵已实现并实测（E3/E4），存储接近线性；
-但 \textbf{E4 只做到“组装 + matvec”，没有 H 迭代求解}，这是本文明确的缺口。
+但 \textbf{E4 只做到“组装 + matvec”，没有 H 迭代求解}。
 \item \textbf{神经网络模型}：NN 是“\textbf{预测块秩}”参与求解管线，不是直接求解电流；
-按题目“设计高效的神经网络模型来求解”的字面，这一点需要额外说明；本文做了
+NN 只预测块秩，不直接求解电流；本文做了
 “NN 预测初值 $\to$ GMRES 收敛步数”的最小演示（5.7.4）：部分 $ka$ 减少迭代（$33\to28$），
 但低 $ka$ 反增（$9\to13$）、matvec 打平（3 胜 3 负 2 平），\textbf{没有稳定收益}，
 这条路线\textbf{未成立}。
-\item \textbf{NN 的定位}：本项目的结论是\textbf{负结果 + 小胜}——NN 用纯几何做秩分配，
+\item \textbf{NN 的定位}：NN 用纯几何做秩分配，
 \textbf{打不过} ACA 的块级 $\varepsilon$ 自适应；在紧等存储（$r=8$，条目多 1.9\%）下优于固定秩，
 但固定秩多花约 15\% 存储（$r=12$）时会在 6/6 个几何上反超；NN 的价值是免去逐块试选 $r$；
 它在 OOD 几何上不稳定（seed 间 24--46 倍），必须带 margin。
@@ -630,31 +601,5 @@ $N=3200$ 时 H 矩阵压缩 $6.9$ 倍、存储接近线性（$N^{1.15}$）；块
 \bibitem{raissi} M. Raissi, P. Perdikaris, G. E. Karniadakis. Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations. \emph{Journal of Computational Physics}, 2019.
 \bibitem{fno} Z. Li, N. Kovachki, K. Azizzadenesheli, B. Liu, K. Bhattacharya, A. Stuart, A. Anandkumar. Fourier neural operator for parametric partial differential equations. \emph{ICLR}, 2021.
 \end{thebibliography}
-
-\appendix
-
-\section{数字 $\to$ 文件对照}
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{ll}
-\toprule
-数字 & 来源文件 \\
-\midrule
-E1 电流/远场/收敛 & \texttt{tests/check\_mom.py}、\texttt{tests/check\_rcs.py} \\
-E2 装配时间 & \texttt{results/exp02a\_dense\_time.json} \\
-E2 求解时间 & \texttt{results/exp02b\_solve\_scaling\_multi.json} \\
-E2 内存 & \texttt{results/exp02c\_dense\_memory.json} \\
-E3/E4 H 统计 & \texttt{results/exp10\_hmatrix\_scaling.json} \\
-E5 块秩 & \texttt{results/exp04\_block\_rank\_vs\_ka\_full.json} \\
-E6 数据集 & \texttt{results/exp05\_labels\_summary\_full.json} \\
-E6 特征/切分 & \texttt{results/exp06\_features.json} \\
-E6 训练 & \texttt{results/exp07\_nn\_train.json} \\
-E6 端到端 & \texttt{results/exp08\_endtoend\_full.json} \\
-E6 稳健性 & \texttt{results/exp09\_robustness\_full.json} \\
-初值实验（exp11） & \texttt{results/exp11\_nn\_initial\_guess.json} \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \end{document}
