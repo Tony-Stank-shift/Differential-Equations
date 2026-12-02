@@ -195,7 +195,7 @@ $32.31/16\approx2.02$，与“$Z$ 本体 16 + \texttt{solve} 内部复制一份 
 \centering
 \includegraphics[width=0.98\textwidth]{../figures/fig_e2_time_memory.png}
 \caption{稠密 MoM 的三个量（与表 \ref{tab:dense-asm}/\ref{tab:dense-solve}/\ref{tab:dense-mem} 同源）：左，装配时间（$N^{2.106}$，剔除 3200）；
-中，纯 LU 求解（\texttt{exp02b}，$N^{1.70}$）；右，峰值内存（\texttt{exp02c}，4 GiB 线）}
+中，纯 LU 求解（$N^{1.70}$）；右，峰值内存（4 GiB 线）}
 \end{figure}
 
 % ============================================================================
@@ -324,9 +324,9 @@ $\varepsilon=10^{-6}$。不要外推到 $ka\gg200$。
 % ============================================================================
 \subsection{E6：固定秩 / ACA 自适应 / NN 预测 三方对比}\label{sec:e6}
 
-\subsubsection{NN 的数据集与训练质量}
+\subsubsection{数据集与训练质量}
 \begin{itemize}
-\item \textbf{数据集}（exp05）：$N\in\{400,800,1600\}$ $\times$ leaf$\in\{8,16,32\}$ $\times$
+\item \textbf{数据集}：$N\in\{400,800,1600\}$ $\times$ leaf$\in\{8,16,32\}$ $\times$
 $ka\in\{2,\dots,100\}$，共 \textbf{41,008 行 / 20,504 个去转置独立块 / 1,968 个特征等价类 /
 246 个连通分量}；标签是 \textbf{SVD 数值秩}（$\sigma_i/\sigma_1>\varepsilon$），特征 15 个纯几何量；
 \item \textbf{标签与 ACA 的关系}：ACA 秩 = SVD 秩 或 $+1$（一致 64.6\%，$\Delta\in\{0,1\}$，
@@ -335,7 +335,7 @@ $\mathrm{diag}(1,1,1,1.2\times10^{-6})$ 使 SVD$=4$、ACA$=3$）；
 \item \textbf{切分}：按 group $\cup$ class 的\textbf{连通分量}切分（246 个分量），
 train/val/test 的同类/同组重叠都是 0；按 group 切分时 test 有 99.2\% 的行有同类副本
 （1-NN 99.8\% = 背原题）；
-\item \textbf{训练}（exp07）：MLP 15$\to$64$\to$64$\to$1，非对称 L1（低估 $3\times$），
+\item \textbf{训练}：MLP 15$\to$64$\to$64$\to$1，非对称 L1（低估 $3\times$），
 验证集校准（目标 2\% + 护栏）。校准前后（2 seeds 的权重扫描，$w=3$）：低估率
 $2.16\%\to0.77\%$、exact $86.3\%\to83.8\%$、MAE $0.137\to0.162$；6 seeds 的正式结果：
 \textbf{低估率 0.14--1.96\%（中位 1.20\%）、MAE 中位 0.161、exact 中位 83.9\%}。
@@ -354,7 +354,7 @@ NN（本文） & \textbf{1.20\%} & 0.161 & 83.9\% \\
 \end{table}
 1-NN 在 MAE/exact 上更好，但低估率过不了 2\% 约束；NN 是唯一同时满足约束的。
 
-\subsubsection{端到端（exp08）}
+\subsubsection{端到端对比}
 \textbf{设置}：$N=1600$、leaf$=32$、$\eta=2$；$ka=100$（数据集内）/ $ka=150$（频率外推）；
 固定秩 = \texttt{eps=0}+cap（\textbf{至多 $r$ 步}）；ACA = $\varepsilon$ 自适应；
 NN = $\min(\hat r+m,\ \min(m_b,n_b))$，其中 $\hat r$ 为预测秩，$m\in\{0,1,2,3\}$ 为整数安全余量，
@@ -401,7 +401,7 @@ $ka=100$：$(m=0\ldots3)$ $[1.39, 1.98, 3.63, 0.98]$、$ka=150$：$[0.31, 1.60, 
 \item \textbf{NN 的外推必须带 margin}：$ka=150$ 无 margin 时误差 1.4e-4（28 倍于 ACA）。
 \end{enumerate}
 
-\subsubsection{稳健性（exp09：多 $N$ $\times$ 多 seed）}
+\subsubsection{稳健性：多 $N$ 与多 seed}
 $N\in\{800,1600,3200\}$ $\times$ $ka\in\{100,150\}$ $\times$ NN 3 seeds；$N=3200$
 不在数据集网格里，是\textbf{几何留出}。
 
@@ -451,7 +451,7 @@ $N=3200$ 时只有 4--17 倍。
 \caption{NN 训练曲线（左）与逐秩行为（右）}
 \end{figure}
 
-\subsubsection{检验：NN 预测电流作为迭代初值（exp11，无稳定收益）}
+\subsubsection{NN 预测电流作为迭代初值（无稳定收益）}
 
 \textbf{动机}：严格读题，“用神经网络模型来求解”不应只是预测块秩。最直接的检验是让 NN 预测
 表面电流 $J$，作为迭代求解的初值，与零初值比较 GMRES 的收敛代价。

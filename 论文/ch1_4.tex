@@ -75,10 +75,10 @@ $E_z^{\text{inc}}+E_z^{\text{sca}}=0$ 得
 \frac{k}{4}\int J\,H_0^{(2)}(kR)\,\mathrm dl'=E_z^{\text{inc}}.
 \label{eq:efie}
 \end{equation}
-注意：教科书常见的 $E_z^{\text{sca}}=-\mathrm j\omega\mu_0\int J_zG$ 配的是
+需要说明的是，教科书常见的 $E_z^{\text{sca}}=-\mathrm j\omega\mu_0\int J_zG$ 配的是
 $(\nabla^2+k^2)G=-\delta$ 那一套约定；两套约定下“由电流求场”的整体符号相反，
 装配式会变号，物理结论（边界条件、RCS）不变。式 \eqref{eq:efie} 与
-\texttt{src/mom.py} 的装配式逐项一致（对称性误差 $2.3\times10^{-15}$）。
+离散实现满足对称性（误差 $2.3\times10^{-15}$）。
 
 \subsection{矩量法离散}
 把圆周分为 $N$ 段，取脉冲基（段上电流为常数）、点匹配（配点取段中点），得线性方程组
