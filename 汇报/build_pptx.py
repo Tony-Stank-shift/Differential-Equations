@@ -299,7 +299,24 @@ txbox(s, 7.95, 3.45, 5.1, 0.4, "误差 vs 构建时间（左）与误差 vs 存�
       color=GRAY, align=PP_ALIGN.CENTER)
 footer(s, 9)
 
-# ---------------------------------------------------------------- S10 结论与不足
+# ---------------------------------------------------------------- S10 相关工作
+s = add_slide()
+title(s, "相关工作：这个想法不算“没人做过”")
+bullets(s, [
+    "最接近：Molina-Burgués et al., IEEE APWC 2024 —— 随机森林从几何参数预测 CUR 秩，用于 MoM 矩阵压缩；比 ACA 快、误差相当",
+    "相邻：NN-MoM 填耦合矩阵（TAP 2004）；DNN 预测宏基函数（AWPL 2021）；DNN+BEM+rMLNCA（ACES 2026，预测串扰而非秩）；ACA-GP（2025，几何选主元但不学习）",
+    "我们的差异：ACA/H 矩阵的块级秩、SVD 数值秩标签、纯几何特征、严格等存储对比（含固定秩整条曲线与 r=12 反超）、OOD 稳健性与负结果",
+    "检索边界：OpenAlex/网页/会议论文；未覆盖 CNKI 与部分 IEEE 全文 —— “没检索到完全相同”≠“不存在”",
+], size=15.5, top=1.55, height=4.9)
+box = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(6.45),
+                         Inches(12.0), Inches(0.55))
+box.fill.solid(); box.fill.fore_color.rgb = LIGHT; box.line.color.rgb = ORANGE
+txbox(s, 0.95, 6.53, 11.4, 0.4,
+      "定位：不是“首次”，而是“系统化 + 严格对比 + 边界结论”。",
+      size=14, bold=True, color=NAVY)
+footer(s, 10)
+
+# ---------------------------------------------------------------- S11 结论与不足
 s = add_slide()
 title(s, "结论：一个诚实的边界结论")
 bullets(s, [
@@ -316,9 +333,9 @@ txbox(s, 0.95, 5.65, 11.4, 1.05,
       "不足：H 矩阵只有组装+matvec、无迭代求解；单形状/单机；OOD 不稳；测试集仅 49 个分量\n"
       "下一步：H 上 GMRES/BiCGStab → 多形状/更大 N 数据集 → 网络+在线校验 → GPU 推理",
       size=13.5, color=RGBColor(0x26, 0x26, 0x26), line_spacing=1.3)
-footer(s, 10)
+footer(s, 11)
 
-# ---------------------------------------------------------------- S11 计划
+# ---------------------------------------------------------------- S12 计划
 s = add_slide()
 title(s, "接下来 4 周的计划（可执行）")
 data = [
@@ -332,9 +349,9 @@ table(s, data, 0.65, 1.60, 12.0, 0.72, [1.6, 4.4, 6.0], font_size=13.5)
 txbox(s, 0.65, 5.55, 12.0, 1.0,
       "风险：多形状的块秩分布可能与圆差异大；若 OOD 失败，退回“圆 + 更大 N”并如实写边界。",
       size=14, color=GRAY)
-footer(s, 11)
+footer(s, 12)
 
-# ---------------------------------------------------------------- S12 谢谢
+# ---------------------------------------------------------------- S13 谢谢
 s = add_slide()
 bg = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
 bg.fill.solid(); bg.fill.fore_color.rgb = NAVY; bg.line.fill.background()
