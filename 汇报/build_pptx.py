@@ -295,6 +295,9 @@ txbox(s, 0.55, 4.35, 7.3, 2.4,
       "⇒ NN 的价值是“免去逐块试选 r”，不是“击败最好的 r”",
       size=13, color=RGBColor(0x26, 0x26, 0x26), line_spacing=1.35)
 image(s, FIG / "exp08_endtoend_full.png", 7.95, 1.55, width=5.1)
+txbox(s, 0.55, 6.55, 7.3, 0.5,
+      "注：误差为压缩算子 matvec 相对误差（H·x vs 稠密 Z·x，7 向量均值），不是求解误差。",
+      size=9.5, color=GRAY)
 txbox(s, 7.95, 3.45, 5.1, 0.4, "误差 vs 构建时间（左）与误差 vs 存储（右）", size=10,
       color=GRAY, align=PP_ALIGN.CENTER)
 footer(s, 9)
